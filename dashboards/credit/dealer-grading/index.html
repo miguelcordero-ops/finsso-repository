@@ -822,7 +822,7 @@ var TIERS = {
   freq: [{ max: 0, pts: 8, t: 'No late due dates' }, { max: 0.2, pts: 6, t: 'Up to 20% of due dates late' }, { max: 0.4, pts: 4, t: '21 – 40% late' }, { max: 0.6, pts: 2, t: '41 – 60% late' }, { max: 1, pts: 0, t: 'More than 60% late' }],
 };
 var PARAMS = {   // display metadata (labels, where the data comes from) — scoring tiers are in TIERS
-  tenure: { lv: 'Dealer', name: 'Dealer tenure', max: 5, src: 'Dealer Checker: First TXN (else Original Onboarding Date, else first drawdown)', rule: 'Months since the dealer was activated.' },
+  tenure: { lv: 'Dealer', name: 'Dealer tenure', max: 5, src: 'Dealer Checker: Original Onboarding Date (else First TXN, else first drawdown)', rule: 'Months since the dealer was activated.' },
   repay: { lv: 'Dealer', name: 'Repayment efficiency', max: 10, src: 'Drawdown / repayment trackers: share of due dates in the last 12 months paid on or before the due date', rule: 'No due dates in the last 12 months (newly activated) scores 6 of 10.' },
   util: { lv: 'Dealer', name: 'Utilization ratio', max: 5, src: 'Open loans outstanding ÷ total credit limit (Dealer Checker: Current Approved Credit Limit)', rule: 'Outstanding principal ÷ total credit limit. A dealer with no drawdown yet is left out.' },
   bap: { lv: 'Dealer', name: 'BAP record (risk rating)', max: 10, src: 'Credit tracker: Risk Price Tier', rule: 'Left out when the dealer has no credit tracker record.' },
@@ -894,7 +894,7 @@ function dealerParams(d) {
   const out = [], L = d.loans.filter(l => l.credit && l.credit <= TODAY && !/cancel/i.test(l.status));
   d._evs = []; L.forEach(l => { acctEvents(l).forEach(e => d._evs.push(Object.assign({ loan: l.id }, e))); });
   // tenure
-  const act = (d.ck && d.ck.first) || (d.ck && d.ck.onboarded) || (L.length ? L.reduce((a, l) => (!a || l.credit < a ? l.credit : a), null) : null);
+  const act = (d.ck && d.ck.onboarded) || (d.ck && d.ck.first) || (L.length ? L.reduce((a, l) => (!a || l.credit < a ? l.credit : a), null) : null);
   if (act) { const mo = (TODAY - act) / DAY_MS / 30.44, t = tierMin(TIERS.tenure, mo); out.push(P('tenure', t.pts, mo.toFixed(1) + ' months (since ' + fmtD(act) + ')', t.t)); } else out.push(P('tenure', null, 'No activation date', '', 'Left out'));
   // repayment efficiency
   const y1 = addDays(TODAY, -365), e12 = d._evs.filter(e => e.due >= y1);
