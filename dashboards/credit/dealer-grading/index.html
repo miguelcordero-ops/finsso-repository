@@ -633,7 +633,7 @@ function buildModel(du) {
         rate: str(r, c3, 'Interest Rate %'), tenor: parseNum(get(r, c3('Total Loan Tenure Days'))), r1: parseSheetDate(get(r, c3('R1 Due Date'))), r2: parseSheetDate(get(r, c3('R2 Due Date'))), mat: parseSheetDate(get(r, c3('Maturity Due Date'))),
         miles: ms, settled: parseSheetDate(get(r, c3('Maturity Payment Date'))), type: normName(get(r, c3('Type of Financing'))), fin: normName(get(r, c3('Financier'))),
         year: str(r, c3, 'Year Model'), model: normName(get(r, c3('Make Model Variant'))), plate: normName(get(r, c3('Plate Number (as on ORCR)'))), fmv: parseNum(get(r, c3('Fair Market Value (FMV)'))), ltv: parseNum(get(r, c3('Loan to Value (LTV) Ratio'))),
-        soldFlag: false, repoRaw: str(r, c3, 'repo info'), repoDate: null, repo: /repo/i.test(str(r, c3, 'repo info')), restr: '', blk: null, dpdSheet: dp };
+        soldFlag: false, repoRaw: str(r, c3, 'repo info'), repoDate: null, repo: /repo/i.test(str(r, c3, 'repo info')), restr: '', blk: null, dpdSheet: dp, pdcReq: str(r, c3, 'Require PDC?'), pdcRecv: str(r, c3, 'PDC Received') };
       LN.loans[id] = l;
     });
   }
@@ -804,11 +804,10 @@ function buildModel(du) {
    DEALER & ACCOUNT GRADING ENGINE
    Every account (drawdown) gets a score out of 100 = points earned ÷ points available × 100.
    Account points = the dealer-level parameters (same for all of a dealer's accounts)
-                  + account-level parameters (DPD severity, DPD frequency, vehicle age, brand).
+                  + account-level parameters (DPD severity, DPD frequency, vehicle items are graded per collateral).
    A parameter with no data is left out of both the points earned and the points available (never counted as zero).
    The dealer score is the recency-weighted average of its account scores. All rules live in TIERS / RECENCY / BANDS below.
 ══════════════════════════════════════════════════ */
-var CFG = { collateral: lsGet('dg-collateral', true) };
 var RECENCY = [{ max: 90, w: 1.0, t: 'Credited in the last 90 days' }, { max: 180, w: 0.8, t: '91 – 180 days ago' }, { max: 365, w: 0.6, t: '181 – 365 days ago' }, { max: 730, w: 0.35, t: '1 – 2 years ago' }, { max: 1e9, w: 0.15, t: 'More than 2 years ago' }];
 var BANDS = [{ min: 85, g: 'A', t: 'Strong' }, { min: 70, g: 'B', t: 'Good' }, { min: 55, g: 'C', t: 'Fair' }, { min: 40, g: 'D', t: 'Weak' }, { min: 0, g: 'E', t: 'Poor' }];
 var TIERS = {
@@ -819,36 +818,22 @@ var TIERS = {
   tu: [{ k: 'AA BB', pts: 10, t: 'AA – BB (very low risk)' }, { k: 'CC DD', pts: 8, t: 'CC – DD (low risk)' }, { k: 'EE FF', pts: 6, t: 'EE – FF (medium risk)' }, { k: 'GG HH', pts: 4, t: 'GG – HH (high risk)' }, { k: 'II JJ', pts: 2, t: 'II – JJ (very high risk)' }, { k: 'THIN', pts: 2, t: 'Thin file / new to credit (no TU grade)' }],
   cover: [{ min: 90, pts: 5, t: '90% and above' }, { min: 80, pts: 4, t: '80 – <90%' }, { min: 70, pts: 3, t: '70 – <80%' }, { min: 60, pts: 2, t: '60 – <70%' }, { min: 0, pts: 1, t: 'Below 60%' }],
   sev: [{ max: 0, pts: 12, t: 'Never late' }, { max: 4, pts: 10, t: 'Worst delay 1 – 4 days' }, { max: 9, pts: 7, t: 'Worst delay 5 – 9 days' }, { max: 14, pts: 4, t: 'Worst delay 10 – 14 days' }, { max: 29, pts: 2, t: 'Worst delay 15 – 29 days' }, { max: 1e9, pts: 0, t: 'Worst delay 30 days and above' }],
+  pdc: [{ min: 90, pts: 5, t: '90%+ compliant' }, { min: 80, pts: 3, t: '80–<90%' }, { min: 70, pts: 2, t: '70–<80%' }, { min: 0, pts: 1, t: 'Below 70%' }],
   freq: [{ max: 0, pts: 8, t: 'No late due dates' }, { max: 0.2, pts: 6, t: 'Up to 20% of due dates late' }, { max: 0.4, pts: 4, t: '21 – 40% late' }, { max: 0.6, pts: 2, t: '41 – 60% late' }, { max: 1, pts: 0, t: 'More than 60% late' }],
-  age: [{ max: 3, pts: 15, t: '0 – 3 years' }, { max: 6, pts: 10, t: '4 – 6 years' }, { max: 9, pts: 6, t: '7 – 9 years' }, { max: 15, pts: 2, t: '10 – 15 years' }]
 };
-// brand -> [segment, points for 0–6 yrs, 7–9 yrs, 10–15 yrs]; 'D' = Decline
-var BRANDS = {
-  toyota: ['Toyota', 'Japanese tier 1', 15, 15, 15], honda: ['Honda', 'Japanese tier 1', 15, 15, 15], mitsubishi: ['Mitsubishi', 'Japanese tier 1', 15, 15, 15], nissan: ['Nissan', 'Japanese tier 1', 15, 15, 15],
-  isuzu: ['Isuzu', 'Japanese tier 2', 12, 12, 12], mazda: ['Mazda', 'Japanese tier 2', 12, 12, 12], suzuki: ['Suzuki', 'Japanese tier 2', 12, 12, 12],
-  hyundai: ['Hyundai', 'Korean', 8, 4, 0], kia: ['Kia', 'Korean', 6, 4, 0], mg: ['MG', 'Chinese (accepted)', 10, 6, 0], geely: ['Geely', 'Chinese (accepted)', 2, 0, 'D'], ford: ['Ford', 'Ford', 4, 4, 0], subaru: ['Subaru', 'Subaru', 2, 0, 'D'],
-  bmw: ['BMW', 'European / luxury', 4, 4, 'D'], mercedes: ['Mercedes-Benz', 'European / luxury', 4, 4, 'D'], audi: ['Audi', 'European / luxury', 4, 4, 'D'], volkswagen: ['Volkswagen', 'European / luxury', 4, 4, 'D'], peugeot: ['Peugeot', 'European / luxury', 4, 4, 'D'],
-  jaguar: ['Jaguar', 'European / luxury', 4, 4, 'D'], land: ['Land Rover', 'European / luxury', 4, 4, 'D'], volvo: ['Volvo', 'European / luxury', 4, 4, 'D'], porsche: ['Porsche', 'European / luxury', 4, 4, 'D'], mini: ['Mini', 'European / luxury', 4, 4, 'D'], lexus: ['Lexus', 'European / luxury', 4, 4, 'D'],
-  jeep: ['Jeep', 'American', 4, 4, 'D'], dodge: ['Dodge', 'American', 4, 4, 'D'], chrysler: ['Chrysler', 'American', 4, 4, 'D'],
-  gac: ['GAC', 'No-go', 'D', 'D', 'D'], chery: ['Chery', 'No-go', 'D', 'D', 'D'], chevrolet: ['Chevrolet', 'No-go', 'D', 'D', 'D'], wuling: ['Wuling', 'No-go', 'D', 'D', 'D'], foton: ['Foton', 'No-go', 'D', 'D', 'D'],
-  cadillac: ['Cadillac', 'Not in brand table', 'D', 'D', 'D'], aston: ['Aston Martin', 'Not in brand table', 'D', 'D', 'D']
-};
-var BRAND_ALIAS = { mits: 'mitsubishi', hyundia: 'hyundai', mg5: 'mg', mercedes: 'mercedes', 'mercedes-benz': 'mercedes', benz: 'mercedes', vw: 'volkswagen', 'land-rover': 'land', rover: 'land', 'mini-cooper': 'mini', surabu: 'subaru' };
 var PARAMS = {   // display metadata (labels, where the data comes from) — scoring tiers are in TIERS
   tenure: { lv: 'Dealer', name: 'Dealer tenure', max: 5, src: 'Dealer Checker: First TXN (else Original Onboarding Date, else first drawdown)', rule: 'Months since the dealer was activated.' },
   repay: { lv: 'Dealer', name: 'Repayment efficiency', max: 10, src: 'Dealer Checker "% Repayment Efficiency"; if blank or 0, the share of due dates in the last 12 months paid on or before the due date', rule: 'No due dates in the last 12 months (newly activated) scores 6 of 10.' },
   util: { lv: 'Dealer', name: 'Utilization ratio', max: 5, src: 'Dealer Checker "% Utilization"', rule: 'Outstanding principal ÷ drawing power. A dealer with no drawdown yet is left out.' },
   bap: { lv: 'Dealer', name: 'BAP record (risk rating)', max: 10, src: 'Credit tracker: Risk Price Tier', rule: 'Left out when the dealer has no credit tracker record.' },
   tu: { lv: 'Dealer', name: 'TransUnion record', max: 10, src: 'Credit tracker: TU Grade (TU Score and Segment are shown for reference)', rule: 'Latest TU grade available (current, else Q4, Q3, onboarding). Blank = thin file.' },
-  pdc: { lv: 'Dealer', name: 'PDC compliance', max: 5, src: 'OB Masterlist: Required PDC?', rule: 'PDC not required = 5. Where PDC is required there is no compliance data yet, so it is left out.' },
+  pdc: { lv: 'Dealer', name: 'PDC compliance', max: 5, src: 'Drawdowns: Require PDC? + PDC Received', rule: 'Of the dealer\'s loans that require PDC, the share with PDC submitted or waived by Credit. No loan requires PDC = 5.' },
   audit: { lv: 'Dealer', name: 'Stock audit (open loans)', max: 10, src: 'Stock Inspection + Stock Audits v2: latest audit of each open loan', rule: 'Any open loan whose latest audit failed = Hold. All passed = 10. Open loans with no audit yet = 5. No open loans but a failed audit on a closed loan in the last 12 months = 3.' },
   cover: { lv: 'Dealer', name: 'Audit coverage', max: 5, src: 'Same audits: open loans audited in the last 30 days', rule: 'All open loans newly credited (under 30 days) = 3. No open loans = left out.' },
   sev: { lv: 'Account', name: 'DPD severity', max: 12, src: 'Drawdown / repayment trackers: worst delay on any due date, or the current DPD if still open', rule: 'Open and 15+ days past due now = Hold.' },
   freq: { lv: 'Account', name: 'DPD frequency', max: 8, src: 'Drawdown / repayment trackers: share of this account\'s due dates paid late', rule: 'Needs at least one due date that has passed, otherwise it is left out.' },
-  age: { lv: 'Account', name: 'Vehicle age', max: 15, src: 'Drawdown tracker: Year Model against the credit date', rule: 'Over 15 years = Reject.', coll: 1 },
-  brand: { lv: 'Account', name: 'Vehicle brand', max: 15, src: 'Drawdown tracker: first word of Make Model Variant', rule: 'Points depend on the vehicle age band. A "Decline" brand scores 0 and is flagged. Unrecognised makes are left out.', coll: 1 }
 };
-var DEALER_KEYS = ['tenure', 'repay', 'util', 'bap', 'tu', 'pdc', 'audit', 'cover'], ACCT_KEYS = ['sev', 'freq', 'age', 'brand'];
+var DEALER_KEYS = ['tenure', 'repay', 'util', 'bap', 'tu', 'pdc', 'audit', 'cover'], ACCT_KEYS = ['sev', 'freq'];
 function tierMin(tiers, v) { for (const t of tiers) if (v >= t.min) return t; return tiers[tiers.length - 1]; }
 function tierMax(tiers, v) { for (const t of tiers) if (v <= t.max) return t; return tiers[tiers.length - 1]; }
 function gradeOf(s) { for (const b of BANDS) if (s >= b.min) return b.g; return 'E'; }
@@ -904,11 +889,6 @@ function acctEvents(l) {
   });
   return ev;
 }
-function brandOf(l) {
-  const t = String(l.model || '').toLowerCase().trim().split(/[\s,]+/)[0]; if (!t) return null;
-  const k = BRAND_ALIAS[t] || t; return BRANDS[k] ? { key: k, b: BRANDS[k] } : null;
-}
-
 // ── dealer-level parameters (same for all of the dealer's accounts)
 function dealerParams(d) {
   const out = [], L = d.loans.filter(l => l.credit && l.credit <= TODAY && !/cancel/i.test(l.status));
@@ -930,7 +910,10 @@ function dealerParams(d) {
   if (cr && /level\s*\d/i.test(cr.bap)) { const lv = parseInt(cr.bap.replace(/\D/g, ''), 10), t = TIERS.bap.find(x => x.k === lv); out.push(t ? P('bap', t.pts, cr.bap, t.t) : P('bap', null, cr.bap, '', 'Level not recognised')); } else out.push(P('bap', null, cr ? 'Blank' : 'No credit tracker record', '', 'Left out'));
   if (cr) { const tu = tuLatest(cr); if (tu) { const t = TIERS.tu.find(x => x.k.split(' ').indexOf(tu.grade) >= 0); out.push(P('tu', t.pts, tu.grade + (tu.score ? ' · score ' + tu.score : '') + (tu.from !== 'current' ? ' (' + tu.from + ')' : ''), t.t)); } else { const t = TIERS.tu[5]; out.push(P('tu', t.pts, 'No TU grade', t.t)); } } else out.push(P('tu', null, 'No credit tracker record', '', 'Left out'));
   // PDC
-  if (d.ob && /^no/i.test(d.ob.pdc)) out.push(P('pdc', 5, 'PDC not required', 'Not required')); else out.push(P('pdc', null, d.ob && d.ob.pdc ? 'PDC required — no compliance data yet' : 'No data', '', 'Left out'));
+  { const pl = L.filter(l => /^y/i.test(l.pdcReq || ''));
+    if (!pl.length) out.push(P('pdc', 5, L.length ? 'No drawdown requires PDC' : 'No drawdowns yet', 'Not required'));
+    else { const ok = pl.filter(l => { const v = String(l.pdcRecv || '').trim(); return v && !/cancel/i.test(v); }).length, pc = ok / pl.length * 100;
+      const t = tierMin(TIERS.pdc, pc); out.push(P('pdc', t.pts, ok + ' of ' + pl.length + ' PDC-required loans submitted or waived by Credit (' + Math.round(pc) + '%)', t.t)); } }
   // stock audit + coverage (open loans)
   const O = d.open || [], d30 = addDays(TODAY, -30);
   if (O.length) {
@@ -960,20 +943,9 @@ function acctParams(l, d) {
   } else out.push(P('sev', null, 'No due dates have passed yet', '', 'Left out'));
   if (ev.length) { const lateN = ev.filter(e => e.late > 0).length, sh = lateN / ev.length, t = tierMax(TIERS.freq, sh); out.push(P('freq', t.pts, lateN + ' of ' + ev.length + ' due date(s) late (' + Math.round(sh * 100) + '%)', t.t)); } else out.push(P('freq', null, 'No due dates have passed yet', '', 'Left out'));
   if (l.open && l.lastAudit && /^fail/i.test(l.lastAudit.status)) flags.push({ k: 'HOLD', t: 'Hold — latest stock audit failed' });
-  // collateral
-  const yr = parseInt(l.year, 10), age = yr > 1980 && l.credit ? l.credit.getFullYear() - yr : null;
-  if (age != null && age >= 0) {
-    if (age > 15) { out.push(P('age', 0, age + ' years (' + yr + ' model)', 'Over 15 years', 'Reject', 'REJECT')); flags.push({ k: 'REJECT', t: 'Reject — vehicle over 15 years' }); }
-    else { const t = tierMax(TIERS.age, age); out.push(P('age', t.pts, age + ' years (' + yr + ' model)', t.t)); }
-  } else out.push(P('age', null, 'No year model', '', 'Left out'));
-  const br = brandOf(l);
-  if (br && age != null && age >= 0 && age <= 15) {
-    const pts = br.b[age <= 6 ? 2 : age <= 9 ? 3 : 4], bn = br.b[0] + ' · ' + br.b[1];
-    if (pts === 'D') { out.push(P('brand', 0, bn + ' at ' + age + ' yrs', 'Decline', 'Decline', 'DECLINE')); flags.push({ k: 'DECLINE', t: 'Decline — ' + br.b[0] + ' at ' + age + ' years' }); } else out.push(P('brand', pts, bn + ' at ' + age + ' yrs', (age <= 6 ? '0 – 6' : age <= 9 ? '7 – 9' : '10 – 15') + ' yr column: ' + pts + ' pts'));
-  } else out.push(P('brand', null, br ? 'No vehicle age' : (l.model ? 'Make not recognised: ' + l.model : 'No make / model'), '', 'Left out'));
   return { params: out, flags };
 }
-function sumP(ps) { let e = 0, a = 0; ps.forEach(p => { if (p.pts != null && !(p.coll && !CFG.collateral)) { e += p.pts; a += p.max; } }); return { e, a }; }
+function sumP(ps) { let e = 0, a = 0; ps.forEach(p => { if (p.pts != null) { e += p.pts; a += p.max; } }); return { e, a }; }
 
 var GR = { list: [], by: {} };
 function computeAll() {
@@ -984,17 +956,17 @@ function computeAll() {
     const dp = dealerParams(d), ds = sumP(dp);
     const L = d.loans.filter(l => l.credit && l.credit <= TODAY && !/cancel/i.test(l.status));
     const accts = L.map(l => {
-      const ap = acctParams(l, d); ap.params.forEach(p => { const m = PARAMS[p.id]; p.coll = !!m.coll; });
+      const ap = acctParams(l, d); 
       const all = dp.concat(ap.params), s = sumP(all), a2 = sumP(ap.params);
       const days = diffDays(TODAY, l.credit), rw = recW(days), score = s.a ? s.e / s.a * 100 : null;
-      const hold = ap.flags.some(f => f.k === 'HOLD'), rej = ap.flags.some(f => f.k === 'REJECT' || f.k === 'DECLINE');
-      return { l, params: all, acctOnly: ap.params, flags: ap.flags, earned: s.e, avail: s.a, aE: a2.e, aA: a2.a, score, grade: score == null ? '—' : hold ? 'Hold' : gradeOf(score), letter: score == null ? '—' : gradeOf(score), hold, rej, days, w: rw.w, wLabel: rw.t };
+      const hold = ap.flags.some(f => f.k === 'HOLD');
+      return { l, params: all, acctOnly: ap.params, flags: ap.flags, earned: s.e, avail: s.a, aE: a2.e, aA: a2.a, score, grade: score == null ? '—' : hold ? 'Hold' : gradeOf(score), letter: score == null ? '—' : gradeOf(score), hold, days, w: rw.w, wLabel: rw.t };
     });
     const sc = accts.filter(a => a.score != null), W = sc.reduce((s, a) => s + a.w, 0);
     const wScore = W ? sc.reduce((s, a) => s + a.w * a.score, 0) / W : null;
     const dOnly = ds.a ? ds.e / ds.a * 100 : null, score = wScore != null ? wScore : dOnly;
     const r = { d, dp, dE: ds.e, dA: ds.a, dPct: dOnly, accts, W, wScore, score, basis: wScore != null ? 'accounts' : 'dealer', grade: score == null ? '—' : gradeOf(score),
-      holdN: accts.filter(a => a.hold && a.l.open).length, rejN: accts.filter(a => a.rej).length, openN: d.open ? d.open.length : 0, out: d.out || 0,
+      holdN: accts.filter(a => a.hold && a.l.open).length, openN: d.open ? d.open.length : 0, out: d.out || 0,
       worstOpen: accts.filter(a => a.l.open && a.score != null).reduce((m, a) => (m == null || a.score < m ? a.score : m), null),
       evs: d._evs ? d._evs.length : 0, lateEv: d._evs ? d._evs.filter(e => e.late > 0).length : 0 };
     GR.list.push(r); GR.by[d.id] = r;
@@ -1046,7 +1018,7 @@ function listView(b) {
     { id: 'dp', label: 'Dealer-level %', val: r => r.dPct == null ? '' : Math.round(r.dPct * 10) / 10, type: 'num', html: r => f1(r.dPct) },
     { id: 'na', label: 'Accounts', val: r => r.accts.length, type: 'num' }, { id: 'no', label: 'Open', val: r => r.openN, type: 'num' }, { id: 'os', label: 'Outstanding', val: r => r.out, type: 'num', html: r => pesoS(r.out) },
     { id: 'wo', label: 'Worst open account', val: r => r.worstOpen == null ? '' : Math.round(r.worstOpen * 10) / 10, type: 'num', html: r => f1(r.worstOpen) },
-    { id: 'hd', label: 'Hold accounts', val: r => r.holdN, type: 'num', html: r => r.holdN ? pill('t-red', r.holdN) : '0' }, { id: 'rj', label: 'Reject / decline', val: r => r.rejN, type: 'num' },
+    { id: 'hd', label: 'Hold accounts', val: r => r.holdN, type: 'num', html: r => r.holdN ? pill('t-red', r.holdN) : '0' },
     { id: 'lt', label: 'Late due dates', val: r => r.evs ? Math.round(r.lateEv / r.evs * 100) : '', type: 'num', html: r => r.evs ? r.lateEv + '/' + r.evs : '<span class="muted">—</span>' },
     cp('tn', 'Tenure', 'tenure'), cp('re', 'Repayment', 'repay'), cp('ut', 'Utilization', 'util'), cp('bp', 'BAP', 'bap'), cp('tu', 'TU', 'tu'), cp('pd', 'PDC', 'pdc'), cp('au', 'Stock audit', 'audit'), cp('cv', 'Coverage', 'cover'),
     { id: 'tg', label: 'TU grade', val: r => r.d.cr ? (tuLatest(r.d.cr) || {}).grade || '' : '' }, { id: 'bl', label: 'BAP level', val: r => r.d.cr ? r.d.cr.bap : '' },
@@ -1111,7 +1083,7 @@ function unitOf(l) { return l ? [parseInt(l.year, 10) > 1900 ? parseInt(l.year, 
 function calcTable(ps, showLv) {
   let h = '<div class="card"><div class="tbl-wrap" style="max-height:none;box-shadow:none;border:0"><table class="dt calc"><thead><tr>' + ['Parameter', showLv ? 'Level' : '', 'What we measured', 'Tier it falls in', 'Points', 'Source'].filter((x, i) => showLv || i !== 1).map((x, i) => '<th class="' + (x === 'Points' ? 'num' : '') + '"><div class="th"><span>' + x + '</span></div></th>').join('') + '</tr></thead><tbody>';
   let e = 0, a = 0;
-  ps.forEach(p => { const off = p.coll && !CFG.collateral, ok = p.pts != null && !off; if (ok) { e += p.pts; a += p.max; }
+  ps.forEach(p => { const off = false, ok = p.pts != null; if (ok) { e += p.pts; a += p.max; }
     h += '<tr class="' + (p.flag ? 'flagrow' : '') + (ok ? '' : ' dim') + '"><td><b>' + esc(p.name) + '</b></td>' + (showLv ? '<td>' + p.lv + '</td>' : '') + '<td class="wrap">' + esc(p.value) + (p.note ? ' <span class="small muted">· ' + esc(p.note) + '</span>' : '') + '</td><td class="wrap">' + esc(off ? 'Collateral scoring is switched off' : p.tier) + '</td>' +
       '<td class="num">' + (ok ? '<b>' + p.pts + '</b> / ' + p.max : '<span class="muted">left out</span>') + (p.flag ? ' ' + pill('t-red', p.flag) : '') + '</td><td class="wrap small muted">' + esc(PARAMS[p.id].src) + '</td></tr>'; });
   h += '<tr class="tot"><td colspan="' + (showLv ? 4 : 3) + '"><b>Points earned ÷ points available</b></td><td class="num"><b>' + f1(e) + ' / ' + a + '</b></td><td class="small"><b>' + (a ? f1(e / a * 100) + '%' : '—') + '</b></td></tr></tbody></table></div></div>';
@@ -1143,27 +1115,25 @@ function tierRows(id) {
   return T.map(t => '<tr><td>' + esc(t.t) + '</td><td class="num"><b>' + t.pts + '</b></td></tr>').join('');
 }
 function paramCard(id) {
-  const m = PARAMS[id], off = m.coll && !CFG.collateral;
+  const m = PARAMS[id], off = false;
   let rows = '';
-  if (id === 'pdc') rows = '<tr><td>PDC not required</td><td class="num"><b>5</b></td></tr><tr><td>PDC required</td><td class="num muted">left out (no compliance data yet)</td></tr>';
+  if (id === 'pdc') rows = '<tr><td>No loan requires PDC</td><td class="num"><b>5</b></td></tr>' + tierRows('pdc');
   else if (id === 'audit') rows = '<tr><td>All latest audits of open loans passed</td><td class="num"><b>10</b></td></tr><tr><td>Open loans, none audited yet</td><td class="num"><b>5</b></td></tr><tr><td>No open loans, failed audit on a closed loan (12 months)</td><td class="num"><b>3</b></td></tr><tr><td>Latest audit of any open loan failed</td><td class="num"><b>0 · Hold</b></td></tr>';
-  else if (id === 'brand') rows = '<tr><td>Japanese tier 1 (Toyota, Honda, Mitsubishi, Nissan)</td><td class="num"><b>15 / 15 / 15</b></td></tr><tr><td>Japanese tier 2 (Isuzu, Mazda, Suzuki)</td><td class="num"><b>12 / 12 / 12</b></td></tr><tr><td>MG</td><td class="num"><b>10 / 6 / 0</b></td></tr><tr><td>Hyundai</td><td class="num"><b>8 / 4 / 0</b></td></tr><tr><td>Kia</td><td class="num"><b>6 / 4 / 0</b></td></tr><tr><td>Ford</td><td class="num"><b>4 / 4 / 0</b></td></tr><tr><td>European / luxury, American</td><td class="num"><b>4 / 4 / Decline</b></td></tr><tr><td>Geely, Subaru</td><td class="num"><b>2 / 0 / Decline</b></td></tr><tr><td>GAC, Chery, Chevrolet, Wuling, Foton, other not listed</td><td class="num"><b>Decline</b></td></tr><tr><td colspan="2" class="small muted">Columns are vehicle age 0–6 / 7–9 / 10–15 years. Makes the system cannot recognise are left out, not declined.</td></tr>';
   else if (id === 'bap') rows = tierRows('bap');
   else if (id === 'tu') rows = tierRows('tu');
   else if (id === 'repay') rows = tierRows('repay') + '<tr><td>No due dates in the last 12 months (for activation)</td><td class="num"><b>6</b></td></tr>';
-  else if (id === 'age') rows = tierRows('age') + '<tr><td>Over 15 years</td><td class="num"><b>Reject</b></td></tr>';
   else rows = tierRows(id);
   return '<div class="card' + (off ? ' dim' : '') + '"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + m.name + '</b><span class="small muted">max ' + m.max + (off ? ' · switched off' : '') + '</span></div><div class="small muted" style="margin:4px 0 8px">' + esc(m.rule) + '</div>' +
     '<table class="dt calc"><tbody>' + rows + '</tbody></table><div class="small muted" style="margin-top:8px">Source: ' + esc(m.src) + '</div></div>';
 }
 function criteriaHtml() {
-  const dm = DEALER_KEYS.reduce((s, k) => s + PARAMS[k].max, 0), am = ACCT_KEYS.filter(k => CFG.collateral || !PARAMS[k].coll).reduce((s, k) => s + PARAMS[k].max, 0);
+  const dm = DEALER_KEYS.reduce((s, k) => s + PARAMS[k].max, 0), am = ACCT_KEYS.reduce((s, k) => s + PARAMS[k].max, 0);
   let h = '<div class="card"><h3 style="margin-bottom:6px">How the grading works</h3><div class="small" style="line-height:1.7">' +
-    '<b>1.</b> Each account (drawdown) earns points on <b>dealer-level</b> parameters (' + dm + ' points: tenure, repayment efficiency, utilization, BAP, TransUnion, PDC, stock audit, audit coverage) — the same for all of a dealer’s accounts — and on <b>account-level</b> parameters (' + am + ' points: DPD severity, DPD frequency' + (CFG.collateral ? ', vehicle age, vehicle brand' : '') + ').<br>' +
+    '<b>1.</b> Each account (drawdown) earns points on <b>dealer-level</b> parameters (' + dm + ' points: tenure, repayment efficiency, utilization, BAP, TransUnion, PDC, stock audit, audit coverage) — the same for all of a dealer’s accounts — and on <b>account-level</b> parameters (' + am + ' points: DPD severity, DPD frequency). Vehicle-level items (age, mileage, brand, physical and mechanical condition) are graded per collateral, not here.<br>' +
     '<b>2.</b> Account score = points earned ÷ points available × 100. A parameter with no data is left out of both sides, so missing data never counts as zero.<br>' +
     '<b>3.</b> Each account has a <b>recency weight</b>: newer accounts say more about the dealer today. <b>Dealer score = Σ (weight × account score) ÷ Σ weight</b>. A dealer with no drawdown yet is scored on the dealer-level parameters only.<br>' +
-    '<b>4.</b> <b>Hold / Reject / Decline</b> flags override the letter on the account (the score is still shown). The page shows how many open accounts on a dealer are on Hold.</div>' +
-    '<div class="toolbar" style="margin:12px 0 0"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="coll-t"' + (CFG.collateral ? ' checked' : '') + '> <span class="small"><b>Include vehicle age &amp; brand</b> in the account score (collateral parameters from the grading template)</span></label></div></div>';
+    '<b>4.</b> <b>Hold</b> flags override the letter on the account (the score is still shown). The page shows how many open accounts on a dealer are on Hold.</div>'
+  '</div>';
   h += '<div class="sec"><div class="sec-h"><h2>Dealer-level parameters</h2><span class="sub">' + dm + ' points · shared by every account of the dealer</span></div><div class="grid cols3">' + DEALER_KEYS.map(paramCard).join('') + '</div></div>';
   h += '<div class="sec"><div class="sec-h"><h2>Account-level parameters</h2><span class="sub">' + am + ' points · per drawdown</span></div><div class="grid cols3">' + ACCT_KEYS.map(paramCard).join('') + '</div>' +
     '<div class="callout info" style="margin-top:10px"><b>DPD, revised.</b> The template used a single DPD bucket per dealer. Here each account is scored twice: <b>severity</b> (how bad was the worst delay, or the current DPD if still open) and <b>frequency</b> (how many of its due dates were paid late). A due date counts once it has passed and was paid late or is overdue; “not renewed” and “not applicable” dates are ignored. An open account 15+ days past due is a Hold, as in the template.</div></div>';
@@ -1183,7 +1153,6 @@ document.addEventListener('click', e => {
   else if (a === 'pick') { pickDealer(t.dataset.id); }
   else if (a === 'closesheet') closeSheet();
 });
-document.addEventListener('change', e => { if (e.target.id === 'coll-t') { CFG.collateral = e.target.checked; lsSet('dg-collateral', CFG.collateral); computeAll(); paint(); } });
 document.getElementById('theme-btn').addEventListener('click', () => { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'dark' ? 'light' : 'dark'; });
 function fromHash() { const m = /#d=([^&]+)/.exec(location.hash); return m ? decodeURIComponent(m[1]) : null; }
 
