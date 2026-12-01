@@ -823,17 +823,17 @@ var TIERS = {
 };
 var PARAMS = {   // display metadata (labels, where the data comes from) — scoring tiers are in TIERS
   tenure: { lv: 'Dealer', name: 'Dealer tenure', max: 5, src: 'Dealer Checker: First TXN (else Original Onboarding Date, else first drawdown)', rule: 'Months since the dealer was activated.' },
-  repay: { lv: 'Dealer', name: 'Repayment efficiency', max: 10, src: 'Dealer Checker "% Repayment Efficiency"; if blank or 0, the share of due dates in the last 12 months paid on or before the due date', rule: 'No due dates in the last 12 months (newly activated) scores 6 of 10.' },
-  util: { lv: 'Dealer', name: 'Utilization ratio', max: 5, src: 'Dealer Checker "% Utilization"', rule: 'Outstanding principal ÷ drawing power. A dealer with no drawdown yet is left out.' },
+  repay: { lv: 'Dealer', name: 'Repayment efficiency', max: 10, src: 'Drawdown / repayment trackers: share of due dates in the last 12 months paid on or before the due date', rule: 'No due dates in the last 12 months (newly activated) scores 6 of 10.' },
+  util: { lv: 'Dealer', name: 'Utilization ratio', max: 5, src: 'Open loans outstanding ÷ total credit limit (Dealer Checker: Current Approved Credit Limit)', rule: 'Outstanding principal ÷ total credit limit. A dealer with no drawdown yet is left out.' },
   bap: { lv: 'Dealer', name: 'BAP record (risk rating)', max: 10, src: 'Credit tracker: Risk Price Tier', rule: 'Left out when the dealer has no credit tracker record.' },
   tu: { lv: 'Dealer', name: 'TransUnion record', max: 10, src: 'Credit tracker: TU Grade (TU Score and Segment are shown for reference)', rule: 'Latest TU grade available (current, else Q4, Q3, onboarding). Blank = thin file.' },
-  pdc: { lv: 'Dealer', name: 'PDC compliance', max: 5, src: 'Drawdowns: Require PDC? + PDC Received', rule: 'Of the dealer\'s loans that require PDC, the share with PDC submitted or waived by Credit. No loan requires PDC = 5.' },
-  audit: { lv: 'Dealer', name: 'Stock audit (open loans)', max: 10, src: 'Stock Inspection + Stock Audits v2: latest audit of each open loan', rule: 'Any open loan whose latest audit failed = Hold. All passed = 10. Open loans with no audit yet = 5. No open loans but a failed audit on a closed loan in the last 12 months = 3.' },
-  cover: { lv: 'Dealer', name: 'Audit coverage', max: 5, src: 'Same audits: open loans audited in the last 30 days', rule: 'All open loans newly credited (under 30 days) = 3. No open loans = left out.' },
+  pdc: { lv: 'Account', name: 'PDC compliance', max: 5, src: 'Drawdowns: Require PDC? + PDC Received', rule: 'Whether this loan\'s PDC was submitted or waived by Credit, if it requires one. Not required = full points.' },
+  audit: { lv: 'Account', name: 'Stock audit (open loans)', max: 10, src: 'Stock Inspection + Stock Audits v2', rule: 'Latest stock audit of this loan. A failed audit on an open loan = Hold.' },
+  cover: { lv: 'Account', name: 'Audit coverage', max: 5, src: 'Same audits', rule: 'Whether this open loan was audited in the last 30 days. Closed loans are left out.' },
   sev: { lv: 'Account', name: 'DPD severity', max: 12, src: 'Drawdown / repayment trackers: worst delay on any due date, or the current DPD if still open', rule: 'Open and 15+ days past due now = Hold.' },
   freq: { lv: 'Account', name: 'DPD frequency', max: 8, src: 'Drawdown / repayment trackers: share of this account\'s due dates paid late', rule: 'Needs at least one due date that has passed, otherwise it is left out.' },
 };
-var DEALER_KEYS = ['tenure', 'repay', 'util', 'bap', 'tu', 'pdc', 'audit', 'cover'], ACCT_KEYS = ['sev', 'freq'];
+var DEALER_KEYS = ['tenure', 'repay', 'util', 'bap', 'tu'], ACCT_KEYS = ['sev', 'freq', 'pdc', 'audit', 'cover'];
 function tierMin(tiers, v) { for (const t of tiers) if (v >= t.min) return t; return tiers[tiers.length - 1]; }
 function tierMax(tiers, v) { for (const t of tiers) if (v <= t.max) return t; return tiers[tiers.length - 1]; }
 function gradeOf(s) { for (const b of BANDS) if (s >= b.min) return b.g; return 'E'; }
@@ -898,36 +898,20 @@ function dealerParams(d) {
   if (act) { const mo = (TODAY - act) / DAY_MS / 30.44, t = tierMin(TIERS.tenure, mo); out.push(P('tenure', t.pts, mo.toFixed(1) + ' months (since ' + fmtD(act) + ')', t.t)); } else out.push(P('tenure', null, 'No activation date', '', 'Left out'));
   // repayment efficiency
   const y1 = addDays(TODAY, -365), e12 = d._evs.filter(e => e.due >= y1);
-  let eff = d.ck && d.ck.repEff !== '' && d.ck.repEff != null ? parseFloat(d.ck.repEff) : NaN, src = 'Dealer Checker';
-  if (!(eff > 0) && e12.length) { eff = e12.filter(e => e.late <= 0).length / e12.length; src = e12.filter(e => e.late <= 0).length + ' of ' + e12.length + ' due dates on time (12 months)'; }
+  let eff = NaN, src = '';
+  if (e12.length) { eff = e12.filter(e => e.late <= 0).length / e12.length; src = e12.filter(e => e.late <= 0).length + ' of ' + e12.length + ' due dates on time (12 months)'; }
   if (!e12.length && !(eff > 0)) out.push(P('repay', 6, 'No due dates in the last 12 months', 'For activation', 'Scored as for activation (6 of 10)'));
   else if (isNaN(eff)) out.push(P('repay', null, 'No data', '', 'Left out'));
   else { const t = tierMin(TIERS.repay, eff * 100); out.push(P('repay', t.pts, Math.round(eff * 100) + '% (' + src + ')', t.t)); }
   // utilization
-  if (L.length || (d.ck && d.ck.util > 0)) { const u = (d.ck && !isNaN(d.ck.util) ? d.ck.util : 0) * 100, t = tierMin(TIERS.util, u); out.push(P('util', t.pts, Math.round(u) + '%', t.t)); } else out.push(P('util', null, 'No drawdown yet', '', 'Left out'));
+  const dpw = d.ck && d.ck.cl;
+  if (L.length && !(dpw > 0)) out.push(P('util', null, 'No credit limit on record', '', 'Left out'));
+  else if (L.length) { const u = (d.out || 0) / dpw * 100, t = tierMin(TIERS.util, u); out.push(P('util', t.pts, Math.round(u) + '% (₱' + Math.round(d.out || 0).toLocaleString() + ' outstanding ÷ ₱' + Math.round(dpw).toLocaleString() + ' total credit limit)', t.t)); }
+  else out.push(P('util', null, 'No drawdown yet', '', 'Left out'));
   // BAP + TU
   const cr = d.cr;
   if (cr && /level\s*\d/i.test(cr.bap)) { const lv = parseInt(cr.bap.replace(/\D/g, ''), 10), t = TIERS.bap.find(x => x.k === lv); out.push(t ? P('bap', t.pts, cr.bap, t.t) : P('bap', null, cr.bap, '', 'Level not recognised')); } else out.push(P('bap', null, cr ? 'Blank' : 'No credit tracker record', '', 'Left out'));
   if (cr) { const tu = tuLatest(cr); if (tu) { const t = TIERS.tu.find(x => x.k.split(' ').indexOf(tu.grade) >= 0); out.push(P('tu', t.pts, tu.grade + (tu.score ? ' · score ' + tu.score : '') + (tu.from !== 'current' ? ' (' + tu.from + ')' : ''), t.t)); } else { const t = TIERS.tu[5]; out.push(P('tu', t.pts, 'No TU grade', t.t)); } } else out.push(P('tu', null, 'No credit tracker record', '', 'Left out'));
-  // PDC
-  { const pl = L.filter(l => /^y/i.test(l.pdcReq || ''));
-    if (!pl.length) out.push(P('pdc', 5, L.length ? 'No drawdown requires PDC' : 'No drawdowns yet', 'Not required'));
-    else { const ok = pl.filter(l => { const v = String(l.pdcRecv || '').trim(); return v && !/cancel/i.test(v); }).length, pc = ok / pl.length * 100;
-      const t = tierMin(TIERS.pdc, pc); out.push(P('pdc', t.pts, ok + ' of ' + pl.length + ' PDC-required loans submitted or waived by Credit (' + Math.round(pc) + '%)', t.t)); } }
-  // stock audit + coverage (open loans)
-  const O = d.open || [], d30 = addDays(TODAY, -30);
-  if (O.length) {
-    const aud = O.filter(l => l.lastAudit), fails = aud.filter(l => /^fail/i.test(l.lastAudit.status));
-    if (fails.length) out.push(P('audit', 0, fails.length + ' of ' + aud.length + ' audited open loan(s) failed', 'Fail', 'Hold: ' + fails.map(l => l.id).join(', '), 'HOLD'));
-    else if (!aud.length) out.push(P('audit', 5, O.length + ' open loan(s), none audited yet', 'No audit yet (for activation)'));
-    else out.push(P('audit', 10, 'All ' + aud.length + ' audited open loan(s) passed', 'Pass'));
-    const newly = O.every(l => l.credit && l.credit > d30), rec = O.filter(l => l.lastAudit && l.lastAudit.date >= d30).length, pc = rec / O.length * 100;
-    if (newly) out.push(P('cover', 3, 'All open loans credited in the last 30 days', 'Newly activated')); else { const t = tierMin(TIERS.cover, pc); out.push(P('cover', t.pts, rec + ' of ' + O.length + ' open loans audited in the last 30 days (' + Math.round(pc) + '%)', t.t)); }
-  } else {
-    const y = addDays(TODAY, -365), cf = L.filter(l => l.audits.some(a => /^fail/i.test(a.status) && a.date >= y));
-    out.push(cf.length ? P('audit', 3, 'Failed audit on a closed loan in the last 12 months', 'Fail but paid / closed') : P('audit', null, 'No open loans', '', 'Left out'));
-    out.push(P('cover', null, 'No open loans', '', 'Left out'));
-  }
   return out;
 }
 
@@ -942,35 +926,101 @@ function acctParams(l, d) {
     if (hold) flags.push({ k: 'HOLD', t: 'Hold — ' + cur + ' DPD now' });
   } else out.push(P('sev', null, 'No due dates have passed yet', '', 'Left out'));
   if (ev.length) { const lateN = ev.filter(e => e.late > 0).length, sh = lateN / ev.length, t = tierMax(TIERS.freq, sh); out.push(P('freq', t.pts, lateN + ' of ' + ev.length + ' due date(s) late (' + Math.round(sh * 100) + '%)', t.t)); } else out.push(P('freq', null, 'No due dates have passed yet', '', 'Left out'));
+  // PDC (this loan)
+  if (/^y/i.test(l.pdcReq || '')) { const v = String(l.pdcRecv || '').trim(), ok = v && !/cancel/i.test(v);
+    out.push(P('pdc', ok ? 5 : 0, ok ? 'PDC required: ' + (/waive/i.test(v) ? 'waived by Credit' : /^y/i.test(v) ? 'submitted' : v) : 'PDC required: not submitted', ok ? 'Submitted / waived' : 'Not submitted')); }
+  else out.push(P('pdc', 5, l.v === 3 ? 'PDC not required' : 'PDC not required / no PDC data', 'Not required'));
+  // stock audit + coverage (this loan)
+  const d30 = addDays(TODAY, -30), la = l.lastAudit;
+  if (l.open) {
+    if (la && /^fail/i.test(la.status)) out.push(P('audit', 0, 'Latest audit failed (' + fmtD(la.date) + ')', 'Fail', 'Hold: latest stock audit failed', 'HOLD'));
+    else if (la) out.push(P('audit', 10, 'Latest audit passed (' + fmtD(la.date) + ')', 'Pass'));
+    else out.push(P('audit', 5, 'No audit yet', 'No audit yet'));
+    const newly = l.credit && l.credit > d30;
+    if (la && la.date >= d30) out.push(P('cover', 5, 'Audited ' + diffDays(TODAY, la.date) + ' days ago', 'Audited in the last 30 days'));
+    else if (newly && !la) out.push(P('cover', 3, 'Credited ' + diffDays(TODAY, l.credit) + ' days ago, not yet due for audit', 'Newly credited'));
+    else out.push(P('cover', 0, la ? 'Last audit ' + diffDays(TODAY, la.date) + ' days ago' : 'Never audited', 'No audit in the last 30 days'));
+  } else {
+    const al = (l.audits || []).slice().sort((a, b) => a.date - b.date).pop();
+    out.push(al ? (/^fail/i.test(al.status) ? P('audit', 3, 'Closed loan, latest audit failed', 'Fail but paid / closed') : P('audit', 10, 'Closed loan, latest audit passed', 'Pass')) : P('audit', null, 'Closed loan, no audit', '', 'Left out'));
+    out.push(P('cover', null, 'Closed loan', '', 'Left out'));
+  }
   if (l.open && l.lastAudit && /^fail/i.test(l.lastAudit.status)) flags.push({ k: 'HOLD', t: 'Hold — latest stock audit failed' });
   return { params: out, flags };
 }
 function sumP(ps) { let e = 0, a = 0; ps.forEach(p => { if (p.pts != null) { e += p.pts; a += p.max; } }); return { e, a }; }
 
 var GR = { list: [], by: {} };
+function scoreDealer(d) {
+  const dp = dealerParams(d), ds = sumP(dp);
+  const L = d.loans.filter(l => l.credit && l.credit <= TODAY && !/cancel/i.test(l.status));
+  const accts = L.map(l => {
+    const ap = acctParams(l, d);
+    const all = dp.concat(ap.params), s = sumP(all), a2 = sumP(ap.params);
+    const days = diffDays(TODAY, l.credit), rw = recW(days), score = s.a ? s.e / s.a * 100 : null;
+    const hold = ap.flags.some(f => f.k === 'HOLD');
+    return { l, params: all, acctOnly: ap.params, flags: ap.flags, earned: s.e, avail: s.a, aE: a2.e, aA: a2.a, score, grade: score == null ? '—' : hold ? 'Hold' : gradeOf(score), letter: score == null ? '—' : gradeOf(score), hold, days, w: rw.w, wLabel: rw.t };
+  });
+  const sc = accts.filter(a => a.score != null), W = sc.reduce((s, a) => s + a.w, 0);
+  const wScore = W ? sc.reduce((s, a) => s + a.w * a.score, 0) / W : null;
+  const dOnly = ds.a ? ds.e / ds.a * 100 : null, score = wScore != null ? wScore : dOnly;
+  return { d, dp, dE: ds.e, dA: ds.a, dPct: dOnly, accts, W, wScore, score, basis: wScore != null ? 'accounts' : 'dealer', grade: score == null ? '—' : gradeOf(score),
+    holdN: accts.filter(a => a.hold && a.l.open).length, openN: d.open ? d.open.length : 0, out: d.out || 0,
+    worstOpen: accts.filter(a => a.l.open && a.score != null).reduce((m, a) => (m == null || a.score < m ? a.score : m), null),
+    evs: d._evs ? d._evs.length : 0, lateEv: d._evs ? d._evs.filter(e => e.late > 0).length : 0 };
+}
 function computeAll() {
   GR = { list: [], by: {} };
   DLLIST.forEach(d => {
     if (/^(U:|APP:)/.test(d.id)) return;
     if (!d.ck && !d.loans.length) return;
-    const dp = dealerParams(d), ds = sumP(dp);
-    const L = d.loans.filter(l => l.credit && l.credit <= TODAY && !/cancel/i.test(l.status));
-    const accts = L.map(l => {
-      const ap = acctParams(l, d); 
-      const all = dp.concat(ap.params), s = sumP(all), a2 = sumP(ap.params);
-      const days = diffDays(TODAY, l.credit), rw = recW(days), score = s.a ? s.e / s.a * 100 : null;
-      const hold = ap.flags.some(f => f.k === 'HOLD');
-      return { l, params: all, acctOnly: ap.params, flags: ap.flags, earned: s.e, avail: s.a, aE: a2.e, aA: a2.a, score, grade: score == null ? '—' : hold ? 'Hold' : gradeOf(score), letter: score == null ? '—' : gradeOf(score), hold, days, w: rw.w, wLabel: rw.t };
-    });
-    const sc = accts.filter(a => a.score != null), W = sc.reduce((s, a) => s + a.w, 0);
-    const wScore = W ? sc.reduce((s, a) => s + a.w * a.score, 0) / W : null;
-    const dOnly = ds.a ? ds.e / ds.a * 100 : null, score = wScore != null ? wScore : dOnly;
-    const r = { d, dp, dE: ds.e, dA: ds.a, dPct: dOnly, accts, W, wScore, score, basis: wScore != null ? 'accounts' : 'dealer', grade: score == null ? '—' : gradeOf(score),
-      holdN: accts.filter(a => a.hold && a.l.open).length, openN: d.open ? d.open.length : 0, out: d.out || 0,
-      worstOpen: accts.filter(a => a.l.open && a.score != null).reduce((m, a) => (m == null || a.score < m ? a.score : m), null),
-      evs: d._evs ? d._evs.length : 0, lateEv: d._evs ? d._evs.filter(e => e.late > 0).length : 0 };
+    const r = scoreDealer(d);
     GR.list.push(r); GR.by[d.id] = r;
   });
+}
+
+// ── month-over-month history: re-score the dealer as it stood at the end of each month since onboarding
+var TU_SNAP_FROM = new Date(2026, 8, 30);   // before this date only the onboarding TU grade existed
+function loanAsOf(l, M) {
+  if (!l.credit || l.credit > M || /cancel/i.test(l.status)) return null;
+  const v = Object.create(l), o = outAt(l.id, addDays(M, 1));
+  const lastPay = (LN.pb[l.id] || []).reduce((mx, p) => (!mx || p.date > mx ? p.date : mx), null);
+  v.open = o > 0.5 && (l.open || (lastPay && M < lastPay)); v.out = v.open ? o : 0;   // a loan the tracker shows as closed stops being open after its last payment
+  v.miles = l.miles.map(m => {
+    if (!m.due || m.due > M) return m;
+    const st = String(m.status || '').toLowerCase();
+    if (m.paid && m.paid <= M) return m;
+    const overdueNow = /overdue|pending (renewal|maturity)/.test(st) || (m.late > 0 && !/not renewed|not applicable|n\/a/.test(st));
+    return (m.paid && m.paid > M) || (!m.paid && overdueNow) ? Object.assign({}, m, { paid: null, late: 0, status: 'Overdue' }) : m;
+  });
+  v.audits = (l.audits || []).filter(a => a.date <= M); v.lastAudit = v.audits.length ? v.audits[v.audits.length - 1] : null;
+  v.dpd = acctEvents(v).filter(e => !e.paid).reduce((mx, e) => Math.max(mx, e.late), 0);
+  return v;
+}
+function dealerAsOf(d, M) {
+  const lv = d.loans.map(l => loanAsOf(l, M)).filter(Boolean), dv = Object.create(d);
+  dv.loans = lv; dv.open = lv.filter(l => l.open); dv.out = dv.open.reduce((s, l) => s + (l.out || 0), 0);
+  if (d.cr && M < TU_SNAP_FROM) dv.cr = Object.assign({}, d.cr, { tuGrade: '', tuScore: '', tuQ3: { grade: '', score: '' }, tuQ4: { grade: '', score: '' } });
+  return dv;
+}
+function dealerHistory(d, cur) {
+  const T0 = TODAY, first = [d.ck && d.ck.onboarded, d.ck && d.ck.first].concat(d.loans.map(l => l.credit)).filter(Boolean).sort((a, b) => a - b)[0];
+  if (!first) return [];
+  const rows = []; let y = first.getFullYear(), m = first.getMonth(), guard = 0;
+  try {
+    while ((y < T0.getFullYear() || (y === T0.getFullYear() && m <= T0.getMonth())) && guard++ < 120) {
+      const eom = new Date(y, m + 1, 0), isNow = y === T0.getFullYear() && m === T0.getMonth(), M = isNow ? T0 : eom;
+      let r;
+      if (isNow) r = cur; else { TODAY = M; r = scoreDealer(dealerAsOf(d, M)); }
+      TODAY = T0;
+      const sc = r.accts.filter(a => a.score != null), aAvg = sc.length ? sc.reduce((s, a) => s + a.score, 0) / sc.length : null;
+      rows.push({ M, label: MONTH_ABBR[m] + ' ' + y, score: r.score, grade: r.score == null ? '—' : r.grade, basis: r.basis, nAcc: r.accts.length, nOpen: r.accts.filter(a => a.l.open).length,
+        out: r.accts.reduce((s, a) => s + (a.l.open ? a.l.out || 0 : 0), 0), hold: r.holdN, dPct: r.dPct, aAvg, isNow });
+      m++; if (m > 11) { m = 0; y++; }
+    }
+  } finally { TODAY = T0; }
+  rows.forEach((x, i) => { x.chg = i && x.score != null && rows[i - 1].score != null ? x.score - rows[i - 1].score : null; });
+  return rows;
 }
 
 /* ══════════════════════════════════════════════════
@@ -980,6 +1030,18 @@ var TABLES = {};
 S.top = 'list'; S.gf = 'all'; S.hold = false;
 function pill(cls, t) { return '<span class="pill ' + cls + '">' + esc(t) + '</span>'; }
 function gBadge(g, big) { const c = g === 'Hold' ? 'gH' : /^[A-E]$/.test(g) ? 'g' + g : 'gN'; return '<span class="gb ' + c + (big ? ' big' : '') + '">' + esc(g) + '</span>'; }
+function histChart(H) {
+  const P = H.filter(x => x.score != null); if (P.length < 2) return '<div class="small muted">Not enough months yet to draw a trend.</div>';
+  const sv = P.map(x => x.score), lo = Math.max(0, Math.floor((Math.min.apply(null, sv) - 8) / 5) * 5), hi = Math.min(100, Math.ceil((Math.max.apply(null, sv) + 8) / 5) * 5);
+  const W = 900, Hh = 190, L = 30, R = 10, T = 10, B = 22, n = H.length, X = i => L + (n === 1 ? 0 : i * (W - L - R) / (n - 1)), Y = v => T + (hi - v) * (Hh - T - B) / (hi - lo);
+  let g = '';
+  [40, 55, 70, 85].filter(v => v >= lo && v <= hi).forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--border)" stroke-dasharray="3 3"/><text x="' + (L - 4) + '" y="' + (Y(v) + 3) + '" text-anchor="end" font-size="10" fill="var(--text3)">' + v + '</text>'; });
+  let pts = [], d = ''; H.forEach((x, i) => { if (x.score == null) return; pts.push([X(i), Y(x.score), x]); d += (d ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x.score).toFixed(1); });
+  const step = Math.max(1, Math.ceil(n / 9));
+  let lab = ''; H.forEach((x, i) => { if (i % step === 0 || i === n - 1) lab += '<text x="' + X(i) + '" y="' + (Hh - 6) + '" text-anchor="middle" font-size="10" fill="var(--text3)">' + esc(x.label.replace(' 20', " '")) + '</text>'; });
+  return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" style="width:100%;max-height:200px;display:block">' + g + '<path d="' + d + '" fill="none" stroke="var(--primary)" stroke-width="2"/>' +
+    pts.map(p => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="var(--primary)"><title>' + esc(p[2].label) + ': ' + f1(p[2].score) + ' (' + p[2].grade + ')</title></circle>').join('') + lab + '</svg>';
+}
 function f1(n) { return n == null || isNaN(n) ? '—' : (Math.round(n * 10) / 10).toFixed(1); }
 function ptsTxt(p) { return p.pts == null ? '—' : p.pts + ' / ' + p.max; }
 function flagPills(fl) { return fl.map(f => pill(f.k === 'HOLD' ? 't-red' : 't-orange', f.t)).join(' '); }
@@ -1020,7 +1082,7 @@ function listView(b) {
     { id: 'wo', label: 'Worst open account', val: r => r.worstOpen == null ? '' : Math.round(r.worstOpen * 10) / 10, type: 'num', html: r => f1(r.worstOpen) },
     { id: 'hd', label: 'Hold accounts', val: r => r.holdN, type: 'num', html: r => r.holdN ? pill('t-red', r.holdN) : '0' },
     { id: 'lt', label: 'Late due dates', val: r => r.evs ? Math.round(r.lateEv / r.evs * 100) : '', type: 'num', html: r => r.evs ? r.lateEv + '/' + r.evs : '<span class="muted">—</span>' },
-    cp('tn', 'Tenure', 'tenure'), cp('re', 'Repayment', 'repay'), cp('ut', 'Utilization', 'util'), cp('bp', 'BAP', 'bap'), cp('tu', 'TU', 'tu'), cp('pd', 'PDC', 'pdc'), cp('au', 'Stock audit', 'audit'), cp('cv', 'Coverage', 'cover'),
+    cp('tn', 'Tenure', 'tenure'), cp('re', 'Repayment', 'repay'), cp('ut', 'Utilization', 'util'), cp('bp', 'BAP', 'bap'), cp('tu', 'TU', 'tu'),
     { id: 'tg', label: 'TU grade', val: r => r.d.cr ? (tuLatest(r.d.cr) || {}).grade || '' : '' }, { id: 'bl', label: 'BAP level', val: r => r.d.cr ? r.d.cr.bap : '' },
     { id: 'og', label: 'Old dealer grade (credit tracker)', val: r => r.d.cr ? r.d.cr.oldGrade : '' }, { id: 'cs', label: 'Credit line status', val: r => (r.d.ck && r.d.ck.clStatus) || '' }
   ], rows, { sort: { id: 'sc', dir: -1 }, onRow: r => { S.sel = r.d.id; S.top = 'dealer'; history.replaceState(null, '', '#d=' + encodeURIComponent(r.d.id)); render(); window.scrollTo(0, 0); }, csv: 'dealer-grades', maxH: 'calc(100vh - 330px)' });
@@ -1041,6 +1103,10 @@ function dealerView(b) {
     '<div style="display:flex;gap:10px;align-items:center">' + gBadge(r.grade, 1) + '<div><div style="font-size:26px;font-weight:800;line-height:1">' + f1(r.score) + '</div><div class="small muted">out of 100 · ' + (r.basis === 'accounts' ? 'weighted over ' + r.accts.filter(a => a.score != null).length + ' account(s)' : 'dealer-level only (no accounts yet)') + '</div></div></div></div>';
   if (r.holdN) h += '<div class="callout bad" style="margin-top:10px"><b>' + r.holdN + ' open account(s) on Hold</b> — ' + r.accts.filter(a => a.hold && a.l.open).map(a => esc(a.l.id)).join(', ') + '</div>';
   h += '</div>';
+  // 0. month-over-month history
+  const HIST = dealerHistory(d, r);
+  h += '<div class="sec" style="margin-top:0"><div class="sec-h"><h2>Grade history · month-end</h2><span class="sub">Re-scored as the dealer stood at the end of each month since onboarding</span></div><div class="card">' + histChart(HIST) +
+    '<div class="small muted" style="margin-top:8px;line-height:1.6">Each month uses only what was known by that month-end: accounts credited so far, due dates paid by then, balances, audits, and the DPD on that date. Repayment efficiency is the share of due dates in the last 12 months paid on or before the due date, and utilization is the month-end outstanding over the total credit limit. BAP is the latest record (the tracker keeps only one), and TU uses the onboarding grade until Q3 2026, then the latest. The last row matches the headline grade.</div></div><div id="t-hist" style="margin-top:10px"></div></div>';
   // 1. how the dealer score comes together
   const sc = r.accts.filter(a => a.score != null).sort((a, b) => b.w - a.w || (b.l.credit || 0) - (a.l.credit || 0));
   h += '<div class="sec" style="margin-top:0"><div class="sec-h"><h2>1 · Dealer-level scores</h2><span class="sub">Same for every account of this dealer · ' + f1(r.dE) + ' of ' + r.dA + ' available points = ' + f1(r.dPct) + '%</span></div>' + calcTable(r.dp, false) + '</div>';
@@ -1062,6 +1128,16 @@ function dealerView(b) {
     h += '<tr class="tot"><td colspan="2"><b>Total</b></td><td class="num"><b>Σ weight ' + f1(r.W) + '</b></td><td></td><td class="num"><b>' + f1(sc.reduce((s, a) => s + a.w * a.score, 0)) + ' ÷ ' + f1(r.W) + ' = ' + f1(r.wScore) + '</b></td></tr></tbody></table></div></div></div>';
   }
   b.innerHTML = h; wireSearch();
+  if (HIST.length) TABLES.hist = makeTable(document.getElementById('t-hist'), [
+    { id: 'mo', label: 'Month', val: x => x.M, type: 'date', html: x => esc(x.label) + (x.isNow ? ' <span class="small muted">(today)</span>' : '') },
+    { id: 'gr', label: 'Grade', val: x => x.grade, html: x => gBadge(x.grade) }, { id: 'sc', label: 'Score', val: x => x.score == null ? '' : Math.round(x.score * 10) / 10, type: 'num', html: x => f1(x.score) },
+    { id: 'ch', label: 'Change', val: x => x.chg == null ? '' : Math.round(x.chg * 10) / 10, type: 'num', html: x => x.chg == null ? '—' : (x.chg > 0 ? '+' : '') + f1(x.chg) },
+    { id: 'bs', label: 'Basis', val: x => x.basis === 'accounts' ? 'Accounts' : 'Dealer only' },
+    { id: 'na', label: 'Accounts', val: x => x.nAcc, type: 'num' }, { id: 'no', label: 'Open', val: x => x.nOpen, type: 'num' },
+    { id: 'os', label: 'Outstanding', val: x => x.out, type: 'num', html: x => pesoS(x.out) }, { id: 'hd', label: 'On Hold', val: x => x.hold, type: 'num' },
+    { id: 'dp', label: 'Dealer-level %', val: x => x.dPct == null ? '' : Math.round(x.dPct), type: 'num', html: x => x.dPct == null ? '—' : Math.round(x.dPct) + '%' },
+    { id: 'aa', label: 'Avg account score', val: x => x.aAvg == null ? '' : Math.round(x.aAvg * 10) / 10, type: 'num', html: x => f1(x.aAvg) }
+  ], HIST.slice().reverse(), { sort: { id: 'mo', dir: -1 }, csv: 'grade-history-' + d.id, maxH: '360px' });
   if (r.accts.length) TABLES.acc = makeTable(document.getElementById('t-acc'), [
     { id: 'id', label: 'Drawdown ID', val: a => a.l.id, fz: 1, html: a => '<b>' + esc(a.l.id) + '</b>' }, { id: 'cd', label: 'Credit date', val: a => a.l.credit, type: 'date', html: a => fmtD(a.l.credit) },
     { id: 'ag', label: 'Age (days)', val: a => a.days, type: 'num' }, { id: 'w', label: 'Recency weight', val: a => a.w, type: 'num', html: a => '× ' + a.w },
@@ -1117,8 +1193,9 @@ function tierRows(id) {
 function paramCard(id) {
   const m = PARAMS[id], off = false;
   let rows = '';
-  if (id === 'pdc') rows = '<tr><td>No loan requires PDC</td><td class="num"><b>5</b></td></tr>' + tierRows('pdc');
-  else if (id === 'audit') rows = '<tr><td>All latest audits of open loans passed</td><td class="num"><b>10</b></td></tr><tr><td>Open loans, none audited yet</td><td class="num"><b>5</b></td></tr><tr><td>No open loans, failed audit on a closed loan (12 months)</td><td class="num"><b>3</b></td></tr><tr><td>Latest audit of any open loan failed</td><td class="num"><b>0 · Hold</b></td></tr>';
+  if (id === 'pdc') rows = '<tr><td>PDC required and submitted / waived by Credit</td><td class="num"><b>5</b></td></tr><tr><td>PDC not required</td><td class="num"><b>5</b></td></tr><tr><td>PDC required, not submitted</td><td class="num"><b>0</b></td></tr>';
+  else if (id === 'audit') rows = '<tr><td>Open loan, latest audit passed</td><td class="num"><b>10</b></td></tr><tr><td>Open loan, no audit yet</td><td class="num"><b>5</b></td></tr><tr><td>Closed loan, latest audit failed</td><td class="num"><b>3</b></td></tr><tr><td>Open loan, latest audit failed</td><td class="num"><b>0 · Hold</b></td></tr>';
+  else if (id === 'cover') rows = '<tr><td>Open loan audited in the last 30 days</td><td class="num"><b>5</b></td></tr><tr><td>Open loan credited under 30 days ago, not yet audited</td><td class="num"><b>3</b></td></tr><tr><td>Open loan, no audit in the last 30 days</td><td class="num"><b>0</b></td></tr>';
   else if (id === 'bap') rows = tierRows('bap');
   else if (id === 'tu') rows = tierRows('tu');
   else if (id === 'repay') rows = tierRows('repay') + '<tr><td>No due dates in the last 12 months (for activation)</td><td class="num"><b>6</b></td></tr>';
@@ -1129,7 +1206,7 @@ function paramCard(id) {
 function criteriaHtml() {
   const dm = DEALER_KEYS.reduce((s, k) => s + PARAMS[k].max, 0), am = ACCT_KEYS.reduce((s, k) => s + PARAMS[k].max, 0);
   let h = '<div class="card"><h3 style="margin-bottom:6px">How the grading works</h3><div class="small" style="line-height:1.7">' +
-    '<b>1.</b> Each account (drawdown) earns points on <b>dealer-level</b> parameters (' + dm + ' points: tenure, repayment efficiency, utilization, BAP, TransUnion, PDC, stock audit, audit coverage) — the same for all of a dealer’s accounts — and on <b>account-level</b> parameters (' + am + ' points: DPD severity, DPD frequency). Vehicle-level items (age, mileage, brand, physical and mechanical condition) are graded per collateral, not here.<br>' +
+    '<b>1.</b> Each account (drawdown) earns points on <b>dealer-level</b> parameters (' + dm + ' points: tenure, repayment efficiency, utilization, BAP, TransUnion) — the same for all of a dealer’s accounts — and on <b>account-level</b> parameters (' + am + ' points: DPD severity, DPD frequency, PDC compliance, stock audit, audit coverage). Vehicle-level items (age, mileage, brand, physical and mechanical condition) are graded per collateral, not here.<br>' +
     '<b>2.</b> Account score = points earned ÷ points available × 100. A parameter with no data is left out of both sides, so missing data never counts as zero.<br>' +
     '<b>3.</b> Each account has a <b>recency weight</b>: newer accounts say more about the dealer today. <b>Dealer score = Σ (weight × account score) ÷ Σ weight</b>. A dealer with no drawdown yet is scored on the dealer-level parameters only.<br>' +
     '<b>4.</b> <b>Hold</b> flags override the letter on the account (the score is still shown). The page shows how many open accounts on a dealer are on Hold.</div>'
