@@ -679,6 +679,11 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
     extra: toNum_(pick_(rep, r, ['Extra Grace in Days', 'Extra Grace'])),
     coll: toNum_(pick_(rep, r, ['Collection Fee Applied'])),
     expColl: toNum_(pick_(rep, r, ['Expected Collection Fee'])),
+    // waivers recorded in the tracker count as paid on the row they are entered on (same as the tracker formulas)
+    wint: toNum_(pick_(rep, r, ['Interest Waived Amount', 'Waived Amount'])),
+    wren: toNum_(pick_(rep, r, ['Renewal Fee Waived Amount'])),
+    wlate: toNum_(pick_(rep, r, ['Late Fee Waived Amount'])),
+    wpen: toNum_(pick_(rep, r, ['Penalty Fee Waived Amount'])),
   })).filter(p => ids.has(p.id) && (p.date != null ? p.date <= A : (p.extra > 0 || p.expColl > 0)))   // undated rows: grace / collection-fee placeholders
     .sort((a, b) => (a.date == null ? -Infinity : a.date) - (b.date == null ? -Infinity : b.date));
 
@@ -692,6 +697,7 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
   const graceGrants = pays.filter(p => keep.has(p.id) && p.extra > 0)
     .map(p => ({ id: p.id, tag: p.tagLabel, days: p.extra, date: p.date }));
   const sum = f => results.reduce((s, x) => s + f(x), 0);
+  const trackerWaived = pays.filter(p => keep.has(p.id)).reduce((t, p) => t + p.wint + p.wren + p.wlate + p.wpen, 0);
   return {
     dealer, onlyId, asOf: A, generated: new Date(),
     head: loans[0] || {},
@@ -707,6 +713,7 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
       pastDue: sum(x => x.pastDue),
       payoff: sum(x => x.payoff),
       waived: Math.round(sum(x => x.waived) * 100) / 100,
+      trackerWaived: Math.round(trackerWaived * 100) / 100,
       received: shownPays.reduce((s, p) => s + p.received, 0),
     },
   };
@@ -727,7 +734,10 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
  * P x rate x (tenor days + 1) / 30.
  */
 function computeLoan_(L, P, A, W) {
-  P = P.slice();
+  // Tracker waivers (Interest / Renewal Fee / Late Fee / Penalty Fee Waived Amount) count as paid
+  P = P.map(x => Object.assign({}, x, {
+    int: x.int + (x.wint || 0), ren: x.ren + (x.wren || 0), late: x.late + (x.wlate || 0), pen: x.pen + (x.wpen || 0),
+  }));
   W = W || new Set();
   const K = L.principal, r = L.rate, p = L.credit, G = CFG.GRACE_BUSINESS_DAYS;   // p = credit date (Day 1)
   const C = L.credit != null ? L.credit : p;      // crediting date = Day 1
@@ -762,6 +772,10 @@ function computeLoan_(L, P, A, W) {
   // date principal was fully repaid (early payoff), if any
   let cum = 0, payoffDate = null;
   for (const x of P) { cum += x.prin; if (cum >= K - 0.005) { payoffDate = x.date; break; } }
+  // Full payoff on or before a checkpoint's grace end = treated as paid off BEFORE that due date
+  // (as if settled on an SOA generated before the checkpoint expired): no renewal fee, no late or
+  // penalty fee for it. Interest still runs to the actual payoff date.
+  const paidOffBy = (due, f) => payoffDate != null && payoffDate <= graceEnd(due, payoffDate, f);
 
   const paid = {}, amt = {};
   // paid date for a checkpoint
@@ -770,9 +784,9 @@ function computeLoan_(L, P, A, W) {
     if ((typeof t === 'function' ? t(due) : t) <= 0.005) return due;   // nothing billed for this period
     const d = cover(f, v, t);
     if (d != null) return d;
-    // Paid off BEFORE this checkpoint fell due: nothing was billed, so it is closed.
-    // A checkpoint already due at payoff stays open (and its fees keep running) until cleared.
-    return payoffDate != null && payoffDate < due ? payoffDate : null;
+    // Paid off before this checkpoint fell due, or within its grace: nothing was billed, so it is closed.
+    // A checkpoint whose grace had already ended at payoff stays open (and its fees keep running) until cleared.
+    return paidOffBy(due, f) ? payoffDate : null;
   };
   // Interest is paid oldest period first, whatever row it is entered on: a period closes on the first
   // payment date where (a) its own renewal (+ 90-day minimum principal / maturity principal) on its tagged
@@ -788,7 +802,7 @@ function computeLoan_(L, P, A, W) {
       if (ownF(x)) own += ownV(x);
       if (own >= ownNeed - 0.005 && paidInt >= prevInt + intTo(x.date) - 0.005) return x.date;
     }
-    return payoffDate != null && payoffDate < due ? payoffDate : null;
+    return paidOffBy(due, ownF) ? payoffDate : null;
   };
   const intBefore = k => { let t = 0; for (let j = 1; j < k; j++) t += amt['int' + j] || 0; return t; };
   // start of interest period k = end of period k-1 (its due date, or its payment date if paid after it).
@@ -808,6 +822,7 @@ function computeLoan_(L, P, A, W) {
   const renewal = k => {
     const due = DUE(k);
     if (A < due) return 0;
+    if (paidOffBy(due, tg(k))) return 0;               // paid off by its grace end: the loan never renewed
     const rate = k <= 2 ? 0.01 : 0.015;
     const g = Math.max(0, K - prinLE(due, T(k)));
     const o = k <= 2 ? sumP(x => x.tag === T(k) && x.date <= graceEnd(due, null, tg(k)), x => x.prin)
@@ -826,7 +841,7 @@ function computeLoan_(L, P, A, W) {
     return r2(net ? rate * (g - om) : rate * K);
   };
   // period in which an early payoff happened: its interest (actual days) is settled with the final payment
-  const kPay = payoffDate == null ? null : Array.from({ length: N - 1 }, (_, i) => i + 2).find(k => END(k) > payoffDate);
+  const kPay = payoffDate == null ? null : Array.from({ length: N - 1 }, (_, i) => i + 2).find(k => END(k) > payoffDate || (k < N && paidOffBy(DUE(k), tg(k))));
   const idays = {};                                  // interest days billed per period (shown on the SOA)
   const interest = k => {
     if (kPay != null && k >= kPay) {
@@ -909,7 +924,9 @@ function computeLoan_(L, P, A, W) {
     cps.push(c);
   }
   const finTag = x => x.tag === 'final repayment';
-  cps.push({ cp: 'Maturity', due: matDue, paidR: paid.M, paidP: paid.M, f: finTag, items: [
+  // early payoff: the payoff period's interest is billed with the final payment, so it is due from the payoff date
+  const matShownDue = payoffDate != null && payoffDate < matDue ? payoffDate : matDue;
+  cps.push({ cp: 'Maturity', due: matShownDue, paidR: paid.M, paidP: paid.M, f: finTag, items: [
     item(`Interest (${idays[N] || 0} days)`, amt.intM, ap(x => x.tag === 'final repayment', x => x.int), 'fee'),
     item('Principal (balance)', amt.prinM, ap(isMat, x => x.prin), 'prin'),
     // maturity gets the same 2-business-day grace (+ Extra Grace) as every other due date
@@ -1059,6 +1076,7 @@ function scheduleNotes_(tenures, hasWaivers) {
     'A renewal fee of 1% and a minimum principal payment of 10% of the original principal are due 29 and 59 days after the crediting date (Day 30 and Day 60, counting the crediting date as Day 1), with interest due on Day 60. The remaining principal and final interest are due at maturity, 90 days from the crediting date.');
   notes.push('A maturity date that falls on a Saturday or Sunday moves to the following Monday.');
   notes.push(`A grace period of ${CFG.GRACE_BUSINESS_DAYS} business days applies to every due date, including the maturity date. The grace period covers only the late fee and the penalty fee: interest accrues daily from the due date until payment, including during the grace period. Beyond the grace period, a late fee of PHP ${CFG.LATE_FEE_PER_DAY}/day applies to unpaid renewal fees, interest and minimum principal, and a penalty of PHP ${CFG.PENALTY_PER_DAY}/day to unpaid scheduled principal, counted from the due date.`);
+  notes.push('If the loan is paid in full on or before the end of a due date\'s grace period, that billing period is treated as paid off before its due date: no renewal fee and no late fee apply, and interest is charged up to the payoff date.');
   notes.push('Collection fees, where charged, are listed under the billing period they relate to and are payable together with it.');
   notes.push('A billing period is settled only when its renewal fee and interest are fully paid; until then, interest and the late fee continue to accrue. Penalty fees stop once the expected principal for that period is paid. This applies even if the loan principal is paid off later.');
   if (hasWaivers) notes.push('Charges marked "Waived" have been waived for this statement only. Charges that continue to accrue after the statement date are not covered by the waiver.');
@@ -1195,7 +1213,8 @@ function buildDoc_(st, info) {
     ['Original principal', t.principal], ['Outstanding principal', t.outstanding],
     ['Total amount due as of statement date', t.dueNow, true], ['   of which past due (beyond grace)', t.pastDue],
     ['Payoff amount if fully settled on statement date', t.payoff], ['Total payments received to date', t.received],
-  ].concat(t.waived > 0.005 ? [['Charges waived on this statement', t.waived]] : []) });
+  ].concat(t.waived > 0.005 ? [['Charges waived on this statement', t.waived]] : [])
+   .concat(t.trackerWaived > 0.005 ? [['Charges waived (recorded in tracker)', t.trackerWaived]] : []) });
   B.push({ t: 'section', title: 'LOANS' });
   B.push({ t: 'table', headers: ['Drawdown ID', 'Unit / Plate', 'Credit Date (Day 1)', 'Maturity (Tenure)', 'Original Principal', 'Outstanding Principal', 'Amount Due', 'Status'],
     money: [4, 5, 6], rows: st.loans.map(x => [x.loan.id, [x.loan.unit, x.loan.plate].filter(Boolean).join(' / '), dtx(x.loan.credit),
@@ -1215,6 +1234,25 @@ function buildDoc_(st, info) {
     wl.push(['', '', '', 'TOTAL WAIVED', t.waived]);
     B.push({ t: 'section', title: 'CHARGES WAIVED ON THIS STATEMENT' });
     B.push({ t: 'table', headers: ['Drawdown ID', 'Checkpoint', 'Due Date', 'Particulars', 'Waived'], money: [4], rows: wl, boldRows: [wl.length - 1] });
+  }
+
+  // ---- settle everything now: itemised payoff as of the statement date (adds up to the summary's payoff amount)
+  const so = [], soBold = [];
+  const multi = st.loans.filter(x => x.payoff > 0.005).length > 1;
+  st.loans.forEach(x => {
+    if (x.payoff <= 0.005) return;
+    if (x.outstanding > 0.005) so.push([x.loan.id, 'Outstanding principal', x.outstanding]);
+    x.dueLines.filter(l => l.kind !== 'prin' && l.balance > 0.005)
+      .forEach(l => so.push([x.loan.id, l.cp + ' - ' + l.name + (l.status === 'Past due' ? ' (past due)' : ''), l.balance]));
+    if (x.accrued > 0.005) so.push([x.loan.id, 'Interest accrued from last due date to ' + dtx(st.asOf) + ' (current period)', x.accrued]);
+    if (multi) { so.push(['', 'Subtotal ' + x.loan.id, x.payoff]); soBold.push(so.length - 1); }
+  });
+  if (so.length) {
+    so.push(['', 'TOTAL TO SETTLE EVERYTHING ON ' + dtx(st.asOf).toUpperCase(), t.payoff]);
+    soBold.push(so.length - 1);
+    B.push({ t: 'section', title: 'IF YOU WANT TO SETTLE EVERYTHING NOW' });
+    B.push({ t: 'table', headers: ['Drawdown ID', 'Particulars', 'Amount'], money: [2], rows: so, boldRows: soBold });
+    B.push({ t: 'note', text: 'Full settlement amount if paid on ' + dtx(st.asOf) + '. Interest accrues daily after this date, and a payment made after a due date\'s grace period may add a renewal fee and late fees, so please request an updated SOA if paying on a later date.', italic: true });
   }
 
   const nd = st.loans.filter(x => x.next || x.prev);
