@@ -1239,20 +1239,22 @@ function buildDoc_(st, info) {
   // ---- settle everything now: itemised payoff as of the statement date (adds up to the summary's payoff amount)
   const so = [], soBold = [];
   const multi = st.loans.filter(x => x.payoff > 0.005).length > 1;
+  const cpWord = cp => String(cp).replace(/^R(\d)(\/P(\d))?$/, (m, r, x, p) => 'Renewal ' + r + (p ? ' / P' + p : ''));
+  const itemWord = n => String(n).replace(/^Interest \((\d+) days?\)$/, 'Interest, $1 days').replace(/^Interest \((\d+) days? after R1 due date\)$/, 'Interest, $1 days after R1 due date');
   st.loans.forEach(x => {
     if (x.payoff <= 0.005) return;
     if (x.outstanding > 0.005) so.push([x.loan.id, 'Outstanding principal', x.outstanding]);
     x.dueLines.filter(l => l.kind !== 'prin' && l.balance > 0.005)
-      .forEach(l => so.push([x.loan.id, l.cp + ' - ' + l.name + (l.status === 'Past due' ? ' (past due)' : ''), l.balance]));
-    if (x.accrued > 0.005) so.push([x.loan.id, 'Interest accrued from last due date to ' + dtx(st.asOf) + ' (current period)', x.accrued]);
-    if (multi) { so.push(['', 'Subtotal ' + x.loan.id, x.payoff]); soBold.push(so.length - 1); }
+      .forEach(l => so.push([x.loan.id, cpWord(l.cp) + ' – ' + itemWord(l.name) + (l.status === 'Past due' ? ' (overdue)' : ''), l.balance]));
+    if (x.accrued > 0.005) so.push([x.loan.id, 'Interest accrued for the current period, up to ' + dtx(st.asOf), x.accrued]);
+    if (multi) { so.push(['', 'Subtotal – ' + x.loan.id, x.payoff]); soBold.push(so.length - 1); }
   });
   if (so.length) {
-    so.push(['', 'TOTAL TO SETTLE EVERYTHING ON ' + dtx(st.asOf).toUpperCase(), t.payoff]);
+    so.push(['', 'Total Full Settlement Amount (valid on ' + dtx(st.asOf) + ' only)', t.payoff]);
     soBold.push(so.length - 1);
-    B.push({ t: 'section', title: 'IF YOU WANT TO SETTLE EVERYTHING NOW' });
+    B.push({ t: 'section', title: 'FULL SETTLEMENT AMOUNT' });
     B.push({ t: 'table', headers: ['Drawdown ID', 'Particulars', 'Amount'], money: [2], rows: so, boldRows: soBold });
-    B.push({ t: 'note', text: 'Full settlement amount if paid on ' + dtx(st.asOf) + '. Interest accrues daily after this date, and a payment made after a due date\'s grace period may add a renewal fee and late fees, so please request an updated SOA if paying on a later date.', italic: true });
+    B.push({ t: 'note', text: 'The full settlement amount above is valid only for payment on ' + dtx(st.asOf) + '. Interest continues to accrue daily after this date, and payment made after the grace period of a due date may be subject to a renewal fee and late fees. Please request an updated Statement of Account if settlement will be made on a later date.', italic: true });
   }
 
   const nd = st.loans.filter(x => x.next || x.prev);
