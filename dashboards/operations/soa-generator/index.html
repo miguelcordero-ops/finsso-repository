@@ -986,18 +986,22 @@ function computeLoan_(L, P, A, WV) {
     return e > graceEnd(due, pd, f) ? perDay * (e - due) : 0;
   };
 
-  // ---- renewals (k = 1..N-1); 90-day R1/R2 also need the 10% principal to count as paid
+  // ---- renewals (k = 1..N-1). Late fee = renewal side (renewal fee + interest); penalty fee = required
+  //      principal (180-day P1-P3, 90-day 10% minimum at R1/R2), each with its own clock.
   for (let k = 1; k <= N - 1; k++) {
     amt['ren' + k] = r2(fcCap(k, renewal(k), x => x.ren));
     amt['min' + k] = minPrin(k);
-    const withPrin = is90 && k <= 2;
-    // R period closes only when its renewal AND all interest accrued up to that payment date are paid
-    // (plus the 10% minimum principal on 90-day loans). Until then interest and the late fee keep running.
+    // R period closes only when its renewal AND all interest accrued up to that payment date are paid.
+    // Until then interest and the late fee keep running.
     const sK = start(k), balK = Math.max(0, K - prinLE(balAt(k)));
     const intTo = d => rateFor(DUE(k), d) * balK * Math.max(0, Math.max(END(k), effDay(k, d)) - sK) / 30;
-    paid['R' + k] = closeWhen(DUE(k), tg(k), x => x.ren + (withPrin ? x.prin : 0),
-      amt['ren' + k] + amt['min' + k], intBefore(k), intTo);
+    paid['R' + k] = closeWhen(DUE(k), tg(k), x => x.ren, amt['ren' + k], intBefore(k), intTo);
     if (fc(k)) paid['R' + k] = fcDate(k);
+    if (is90 && k <= 2) {
+      // 90-day 10% minimum principal: the penalty fee runs until it is paid (a full payoff also pays it)
+      paid['M' + k] = covered(DUE(k), tg(k), x => x.prin, amt['min' + k]) ?? (payoffDate != null && A >= DUE(k) ? Math.max(DUE(k), payoffDate) : null);
+      if (fc(k)) paid['M' + k] = fcDate(k);
+    }
     if (!is90 && k >= 3) {
       const j = k - 2;
       const step = Math.min(CFG.STEP_PRINCIPAL_180 * K, Math.max(0, K - prinLE(DUE(k), T(k))));
@@ -1042,6 +1046,10 @@ function computeLoan_(L, P, A, WV) {
     if (is90) items.push(item('Principal (10% minimum)', amt['min' + k], ap(tg(k), x => x.prin), 'prin'));
     items.push(item('Late fee', fcCap(k, fee(DUE(k), paid['R' + k], CFG.LATE_FEE_PER_DAY, tg(k)), x => x.late), ap(tg(k), x => x.late), 'fee'));
     const c = { cp: cpLabel(k), due: DUE(k), paidR: paid['R' + k], items, f: tg(k), forced: fc(k) };
+    if (is90) {
+      items.push(item('Penalty fee', fcCap(k, fee(DUE(k), paid['M' + k], CFG.PENALTY_PER_DAY, tg(k)), x => x.pen), ap(tg(k), x => x.pen), 'fee'));
+      c.paidP = paid['M' + k];
+    }
     if (!is90 && k >= 3) {
       const j = k - 2;
       items.push(item(`Principal (P${j}, 20%)`, amt['prin' + j], ap(tg(k), x => x.prin), 'prin'));
@@ -1258,9 +1266,9 @@ function scheduleNotes_(tenures) {
   if (t.includes(90)) notes.push((both ? '90-day loans: ' : '') +
     'A renewal fee of 1% and a minimum principal payment of 10% of the original principal are due 29 and 59 days after the crediting date (Day 30 and Day 60, counting the crediting date as Day 1), with interest due on Day 60. The remaining principal and final interest are due at maturity, 90 days from the crediting date.');
   notes.push('A maturity date that falls on a Saturday or Sunday moves to the following Monday.');
-  notes.push(`A grace period of ${CFG.GRACE_BUSINESS_DAYS} business days applies to every due date, including the maturity date. The grace period covers only the late fee and the penalty fee: interest accrues daily from the due date until payment, including during the grace period. Beyond the grace period, a late fee of PHP ${CFG.LATE_FEE_PER_DAY}/day applies to unpaid renewal fees, interest and minimum principal, and a penalty of PHP ${CFG.PENALTY_PER_DAY}/day to unpaid scheduled principal, counted from the due date.`);
+  notes.push(`A grace period of ${CFG.GRACE_BUSINESS_DAYS} business days applies to every due date, including the maturity date. The grace period covers only the late fee and the penalty fee: interest accrues daily from the due date until payment, including during the grace period. Beyond the grace period, a late fee of PHP ${CFG.LATE_FEE_PER_DAY}/day applies to unpaid renewal fees and interest, and a penalty of PHP ${CFG.PENALTY_PER_DAY}/day to unpaid required principal (including the 10% minimum on 90-day loans), both counted from the due date.`);
   notes.push('Collection fees, where charged, are listed under the billing period they relate to and are payable together with it.');
-  notes.push('A billing period is settled only when its renewal fee and interest are fully paid; until then, interest and the late fee continue to accrue. Penalty fees stop once the expected principal for that period is paid. This applies even if the loan principal is paid off later.');
+  notes.push('A billing period is settled only when its renewal fee and interest are fully paid; until then, interest and the late fee continue to accrue. Penalty fees stop once the required principal for that period is paid. This applies even if the loan principal is paid off later.');
   notes.push('The full payment amount includes outstanding principal, unpaid charges and interest accrued to the statement date. A renewal fee still within its grace period is not included, as it is waived when the loan is fully settled within the grace period. Payments made after the statement date are not reflected.');
   return notes;
 }
@@ -1306,7 +1314,6 @@ function fmtDate_(d, pattern) {
   if (pattern === 'd-MMM') return dd + '-' + MON3_[mm];
   return dd + '-' + MON3_[mm] + '-' + yy;
 }
-// ---------------------------------------------------------------- helpers (pure)
 
 /** Any date-ish value -> integer day number (UTC days since epoch), or null. */
 function fmtMoney_(n) { return (Math.round((+n || 0) * 100) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -1642,7 +1649,7 @@ function xsBuild_(st, info) {
     (m.pill ? '<div class="xs-pill ' + m.pill[0] + '">● ' + m.pill[1] + '</div>' : '') + '</div>' + cover + '</div>';
   const note = '<div class="xs-note' + (m.past ? ' red' : '') + '"><i>!</i><div>' + (m.past
     ? 'Your account has amounts past due. The late fee (PHP ' + CFG.LATE_FEE_PER_DAY + '/day) and penalty (PHP ' + CFG.PENALTY_PER_DAY + '/day) keep adding up daily, counted from the due date, until paid. '
-    : 'Pay on time to avoid charges. If unpaid after the ' + CFG.GRACE_BUSINESS_DAYS + '-business-day grace period, a late fee of PHP ' + CFG.LATE_FEE_PER_DAY + '/day (renewal fee, interest, minimum principal) and a penalty of PHP ' + CFG.PENALTY_PER_DAY + '/day (scheduled principal) apply, counted from the due date. ') +
+    : 'Pay on time to avoid charges. If unpaid after the ' + CFG.GRACE_BUSINESS_DAYS + '-business-day grace period, a late fee of PHP ' + CFG.LATE_FEE_PER_DAY + '/day (renewal fee and interest) and a penalty of PHP ' + CFG.PENALTY_PER_DAY + '/day (required principal) apply, counted from the due date. ') +
     'Interest also runs daily from each due date until paid, including during the grace period.</div></div>';
   const full = m.full.length ? '<div class="xs-card"><div class="xs-ch"><div class="xs-lab">To fully pay off today</div><div class="xs-big">' + xsP_(t.payoff) + '</div></div>' +
     m.full.map(l => '<div class="xs-row' + (l[2] ? ' ' + l[2] : '') + '"><span>' + esc(l[0]) + '</span><span>' + mny(l[1]) + '</span></div>').join('') +
