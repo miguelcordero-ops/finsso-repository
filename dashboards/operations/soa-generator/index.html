@@ -4,6 +4,8 @@
 <meta name="theme-color" content="#E8461E">
 <title>SOA Generator — Operations</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --primary:#E8461E;--accent:#F97316;--bg:#F0F4FD;--card:#FFFFFF;--card2:#F7F8FC;
@@ -280,6 +282,96 @@ td.od{color:var(--red);font-weight:700}
 .soa-doc .sd-payr{display:flex;gap:12px;padding:4px 9px;border-top:1px solid var(--border)}
 .soa-doc .sd-payr b{width:130px;flex:none}
 
+/* ── Dealer copy (external SOA): fixed A4 pages, always light, captured to PDF as-is ── */
+.xs-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.xs-wrap{overflow:auto;padding:4px 0 10px}
+.xs-pages{display:flex;flex-direction:column;align-items:center;gap:18px}
+.xs-page{width:794px;height:1123px;flex:none;background:#fff;color:#0F172A;position:relative;overflow:hidden;
+  font-family:'Inter',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums;
+  box-shadow:0 1px 3px rgba(15,23,42,.12),0 10px 30px rgba(15,23,42,.10);border-radius:2px;-webkit-font-smoothing:antialiased}
+.xs-page *{box-sizing:border-box}
+.xs-page small{font-size:.62em;font-weight:600;opacity:.72;margin-right:3px;letter-spacing:0}
+.xs-hero.calm .xs-amt{font-size:28px;color:#334155}
+.xs-in{position:absolute;inset:0;padding:40px 46px 34px;display:flex;flex-direction:column}
+.xs-body{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
+.xs-band{position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,#1F3864 0 72%,#E8461E 72% 100%)}
+.xs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:14px;border-bottom:1px solid #E2E8F0}
+.xs-co{font-size:17px;font-weight:800;color:#1F3864;letter-spacing:-.01em}
+.xs-ad{font-size:9px;color:#64748B;margin-top:3px;max-width:330px}
+.xs-ti{font-size:19px;font-weight:300;color:#1F3864;text-align:right;letter-spacing:-.01em}
+.xs-ref{display:inline-flex;gap:6px;align-items:center;margin-top:6px;font-size:9.5px;color:#475569;justify-content:flex-end}
+.xs-ref b{background:#F1F5F9;border:1px solid #E2E8F0;border-radius:999px;padding:2px 9px;color:#1F3864;font-weight:700}
+.xs-for{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.xs-lab{font-size:8.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#64748B}
+.xs-dealer{font-size:16px;font-weight:800;margin-top:2px;color:#0F172A}
+.xs-sub{font-size:10px;color:#64748B;margin-top:2px}
+.xs-hero{display:grid;grid-template-columns:1.05fr 1fr;border-radius:14px;overflow:hidden;background:#1F3864;color:#fff}
+.xs-hero.calm{background:#F1F5F9;color:#0F172A}
+.xs-hl{padding:20px 22px;display:flex;flex-direction:column;gap:6px}
+.xs-hl .xs-lab{color:rgba(255,255,255,.72)}
+.xs-hero.calm .xs-hl .xs-lab{color:#64748B}
+.xs-amt{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.xs-amt small{font-size:15px;font-weight:600;opacity:.75;margin-right:4px;letter-spacing:0}
+.xs-when{font-size:11px;opacity:.9}
+.xs-pill{align-self:flex-start;margin-top:4px;font-size:9px;font-weight:800;letter-spacing:.08em;padding:4px 10px;border-radius:999px}
+.xs-pill.due{background:#FDBA74;color:#7C2D12}.xs-pill.grace{background:#FDE68A;color:#78350F}.xs-pill.over{background:#FCA5A5;color:#7F1D1D}
+.xs-hr{padding:18px 22px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:center;gap:2px}
+.xs-hero.calm .xs-hr{background:#E8EEF7}
+.xs-hr .xs-lab{color:rgba(255,255,255,.72);margin-bottom:6px}
+.xs-hero.calm .xs-hr .xs-lab{color:#64748B}
+.xs-li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:10.5px}
+.xs-li span:last-child{white-space:nowrap}
+.xs-li.tot{border-top:1px solid rgba(255,255,255,.28);margin-top:4px;padding-top:6px;font-weight:800}
+.xs-hero.calm .xs-li.tot{border-top-color:#CBD5E1}
+.xs-note{display:flex;gap:10px;align-items:flex-start;background:#FFF7E6;border:1px solid #FBE3B4;color:#6B4708;border-radius:10px;padding:10px 12px;font-size:9.8px}
+.xs-note.red{background:#FEF2F2;border-color:#FBCACA;color:#7F1D1D}
+.xs-note i{flex:none;width:18px;height:18px;border-radius:50%;background:#F59E0B;color:#fff;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:11px}
+.xs-note.red i{background:#DC2626}
+.xs-card{border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px}
+.xs-ch{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.xs-big{font-size:20px;font-weight:800;color:#1F3864;letter-spacing:-.01em;white-space:nowrap}
+.xs-row{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px dashed #E2E8F0;font-size:10.5px}
+.xs-row:last-of-type{border-bottom:0}
+.xs-row span:last-child{white-space:nowrap}
+.xs-row.disc{color:#15803D;font-style:italic}
+.xs-row.sum{margin-top:6px;background:#FFF4D6;border:0;border-radius:8px;padding:8px 10px;font-weight:800;font-size:11.5px}
+.xs-fine{font-size:9px;color:#64748B;margin-top:6px}
+.xs-fine.green{color:#15803D}
+.xs-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.xs-tile{background:#F8FAFC;border:1px solid #EEF2F7;border-radius:10px;padding:10px 12px}
+.xs-tile b{display:block;font-size:13px;font-weight:800;margin-top:3px;color:#0F172A;white-space:nowrap}
+.xs-tile b.red{color:#B91C1C}
+.xs-pay{margin-top:auto;border-radius:12px;border:1.5px solid #1F3864;overflow:hidden}
+.xs-payh{background:#1F3864;color:#fff;padding:8px 16px;display:flex;justify-content:space-between;align-items:center}
+.xs-payh .xs-lab{color:#fff}
+.xs-payg{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:0}
+.xs-payg div{padding:10px 16px;border-right:1px solid #E2E8F0}
+.xs-payg div:last-child{border-right:0}
+.xs-payg b{display:block;font-size:12px;margin-top:2px}
+.xs-payg b.acct{font-size:16px;letter-spacing:.06em;color:#1F3864}
+.xs-payf{padding:8px 16px 10px;font-size:9.8px;color:#334155;border-top:1px solid #E2E8F0;background:#F8FAFC}
+.xs-foot{display:flex;justify-content:space-between;font-size:8.5px;color:#94A3B8;padding-top:10px}
+.xs-h2{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10px;border-bottom:1px solid #E2E8F0}
+.xs-h2 h2{font-size:18px;font-weight:800;color:#1F3864;margin:0}
+.xs-unit{border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;break-inside:avoid}
+.xs-uh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.xs-un{font-size:13px;font-weight:800}
+.xs-st{font-size:9px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:#F1F5F9;color:#475569;white-space:nowrap}
+.xs-st.over{background:#FEE2E2;color:#991B1B}.xs-st.due{background:#FFEDD5;color:#9A3412}.xs-st.ok{background:#DCFCE7;color:#166534}
+.xs-kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.xs-kv div{background:#F8FAFC;border-radius:8px;padding:7px 10px}
+.xs-kv b{display:block;font-size:11px;margin-top:2px;white-space:nowrap}
+.xs-sl{margin-top:10px}
+.xs-sl .xs-lab{margin-bottom:3px}
+.xs-sr{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:3px 0;font-size:9.8px;border-bottom:1px dashed #EEF2F7}
+.xs-sr:last-child{border-bottom:0}
+.xs-sr em{font-style:normal;color:#64748B;white-space:nowrap}.xs-sr em.red{color:#B91C1C}
+.xs-sr span:last-child{text-align:right;white-space:nowrap;min-width:80px}
+.xs-sr.disc{color:#15803D;font-style:italic}.xs-sr.mute{color:#64748B;font-style:italic}
+.xs-sr.sum{font-weight:800;border-top:1px solid #CBD5E1;border-bottom:0;padding-top:5px}
+.xs-pr{display:grid;grid-template-columns:80px 1fr 110px 100px;gap:10px;padding:4px 0;font-size:9.8px;border-bottom:1px dashed #EEF2F7}
+.xs-pr span:last-child{text-align:right}
+.xs-pr.sum{font-weight:800;border-top:1px solid #CBD5E1;border-bottom:0}
 </style></head>
 <body>
 <div class="lock-overlay" id="lock-overlay">
@@ -566,20 +658,26 @@ function closeSheet() { document.getElementById('overlay-root').innerHTML = ''; 
 </script>
 <script>
 /* ══════════════════════════════════════════════════════════════════════
-   SOA CORE — statement logic, ported 1:1 from the SOA generator Apps Script (SOA_Generator.gs)
-   (CFG, buildStatement_, computeLoan_, waiverKey_ and the pure helpers). Only the Sheets,
-   Drive and menu code is left out; two small browser adaptations are marked
-   "BROWSER:" (numeric-string dates from CSV, and date formatting).
-   Rules kept in step with the sheet:
-    - the 2-business-day grace (+ Extra Grace) covers ONLY the late fee and the penalty fee;
-      interest runs every day from the due date to payment (or the as-of date), grace or not
-    - waivers: a Set of waiverKey_(drawdown, checkpoint, charge) values passed to buildStatement_
-      zeroes those charges on this statement only (principal can never be waived)
+   SOA CORE — statement logic, copied from SOA_Generator.gs (the SOA workbook's Apps Script),
+   including tracker waivers, Force Close Bucket, the Year-End discount on full payment, the
+   in-grace renewal waiver on full payment, and the full payment breakdown (payoffLines).
+   Only the Sheets / Drive / menu code is left out. Browser-only differences are marked:
+     BROWSER:   date parsing of CSV text and date formatting (toDay_, fmtDate_)
+     DASHBOARD: the "Waive charges" ticks (statement-only waivers; no effect when nothing is ticked)
+   When SOA_Generator.gs changes, copy its CFG, buildStatement_, computeLoan_, discountNotes_,
+   scheduleNotes_ and pure helpers here again.
    ══════════════════════════════════════════════════════════════════════ */
 const CFG = {
   LATE_FEE_PER_DAY: 350,
   PENALTY_PER_DAY: 500,
   LATE_RENEWAL_RATE: 0.015,       // late maturity: 1.5% of original principal per 30 days past maturity
+  // Early-settlement discounts (memos). A loan FULLY settled on or before settleBy whose MATURITY due
+  // date is on or after dueFrom has all interest still unpaid at settlement (any open period, overdue
+  // or current) computed at the monthly rate less rateCut. Renewal and partial payments do not qualify.
+  // SOAs dated on or before settleBy quote the payoff amount with the discount. Add a line per memo.
+  DISCOUNTS: [
+    { name: 'Year-End Early Repayment Discount', settleBy: '2026-12-22', dueFrom: '2026-12-26', rateCut: 0.001 },
+  ],
   GRACE_BUSINESS_DAYS: 2,
   RENEWAL_DAYS_AFTER_CREDIT: 29,  // R1 = Credit Date + 29 (Day 30, crediting date = Day 1); Rk = Credit Date + 30k - 1
   UPFRONT_INTEREST_DAYS: 30,      // interest deducted upfront at disbursal
@@ -600,7 +698,6 @@ const CFG = {
 };
 
 // ---------------------------------------------------------------- tables
-/** Pure: turns a 2D array (header row first) into {get(row, headerName)} lookups. */
 function makeTable_(vals) {
   const norm = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
   const idx = {};
@@ -619,9 +716,9 @@ function toTenure_(v) {
 }
 
 // ---------------------------------------------------------------- statement builder (pure)
-/** waivers: optional Set of waiverKey_() values for charges to waive on this statement. */
+/** waivers (dashboard only): optional Set of waiverKey_() values for charges to waive on this statement. */
 function buildStatement_(data, dealer, onlyId, A, waivers) {
-  const W = waivers || new Set();
+  const WV = waivers || new Set();
   const { dis, drw, rep } = data;
   const key = s => String(s || '').trim();
   const drwById = {};
@@ -684,11 +781,13 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
     wren: toNum_(pick_(rep, r, ['Renewal Fee Waived Amount'])),
     wlate: toNum_(pick_(rep, r, ['Late Fee Waived Amount'])),
     wpen: toNum_(pick_(rep, r, ['Penalty Fee Waived Amount'])),
-  })).filter(p => ids.has(p.id) && (p.date != null ? p.date <= A : (p.extra > 0 || p.expColl > 0)))   // undated rows: grace / collection-fee placeholders
+    // "Y" in Force Close Bucket closes the bucket tagged on this row (Renewal 1-5), whatever is still owed on it
+    force: String(pick_(rep, r, ['Force Close Bucket']) || '').trim().toUpperCase() === 'Y',
+  })).filter(p => ids.has(p.id) && (p.date != null ? p.date <= A : (p.extra > 0 || p.expColl > 0 || p.force)))   // undated rows: grace / collection-fee / force-close placeholders
     .sort((a, b) => (a.date == null ? -Infinity : a.date) - (b.date == null ? -Infinity : b.date));
 
   // blank Drawdown ID = all OPEN drawdowns of the dealer (closed ones dropped); a chosen ID is always shown
-  const all = loans.map(l => computeLoan_(l, pays.filter(p => p.id === l.id), A, W));
+  const all = loans.map(l => computeLoan_(l, pays.filter(p => p.id === l.id), A, WV));
   const results = onlyId ? all : all.filter(x => x.status !== 'Closed');
   const keep = new Set(results.map(x => x.loan.id));
   // placeholder = row set up before payment (grace and/or collection fee), nothing received or applied yet
@@ -710,9 +809,10 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
       principal: sum(x => x.loan.principal),
       outstanding: sum(x => x.outstanding),
       dueNow: sum(x => x.dueNow),
+      waived: sum(x => x.waived || 0),
       pastDue: sum(x => x.pastDue),
       payoff: sum(x => x.payoff),
-      waived: Math.round(sum(x => x.waived) * 100) / 100,
+      discountSaving: sum(x => (x.discount && !x.discount.applied ? x.discount.saving || 0 : 0)),
       trackerWaived: Math.round(trackerWaived * 100) / 100,
       received: shownPays.reduce((s, p) => s + p.received, 0),
     },
@@ -721,7 +821,7 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
 
 /**
  * Pure: one loan as of day A. Mirrors the tracker formulas, with TODAY() replaced by A and
- * only Repayment rows dated on/before A. W = Set of waiverKey_() values to waive on this statement.
+ * only Repayment rows dated on/before A.
  *
  * Checkpoints are numbered k = 1..N, where N is maturity (N = 3 for 90-day, 6 for 180-day).
  * The crediting date C is Day 1.
@@ -729,16 +829,15 @@ function buildStatement_(data, dealer, onlyId, A, waivers) {
  *          Renewals are due on D(k): R1 = C + 29 (Day 30), R2 = C + 59 (Day 60) ...
  * matDue = Credit Date + 30N, moved off Sat/Sun to Monday (maturity due date).
  * Interest for a period = P x rate x days / 30, where days run from the end of the previous
- * period to this period's due date (or the actual payment date if later — grace does not stop it).
- * Days 1-30 are the upfront interest, so over the life of the loan this equals
- * P x rate x (tenor days + 1) / 30.
+ * period to this period's due date (or the actual payment date if later). Days 1-30 are the
+ * upfront interest, so over the life of the loan this equals P x rate x (tenor days + 1) / 30.
  */
-function computeLoan_(L, P, A, W) {
-  // Tracker waivers (Interest / Renewal Fee / Late Fee / Penalty Fee Waived Amount) count as paid
+function computeLoan_(L, P, A, WV) {
+  WV = WV || new Set();
+  // Tracker waivers (Interest / Renewal Fee / Late Fee / Penalty Fee Waived Amount) count as paid on their row
   P = P.map(x => Object.assign({}, x, {
     int: x.int + (x.wint || 0), ren: x.ren + (x.wren || 0), late: x.late + (x.wlate || 0), pen: x.pen + (x.wpen || 0),
   }));
-  W = W || new Set();
   const K = L.principal, r = L.rate, p = L.credit, G = CFG.GRACE_BUSINESS_DAYS;   // p = credit date (Day 1)
   const C = L.credit != null ? L.credit : p;      // crediting date = Day 1
   const is90 = L.tenure === 90;
@@ -751,6 +850,10 @@ function computeLoan_(L, P, A, W) {
   const END = k => (k === N ? matDue : D(k));     // scheduled end of interest period k
   const T = k => 'renewal ' + k;
   const tg = k => x => x.tag === T(k);
+  // Force Close Bucket = "Y" on a row tagged Renewal k: bucket k (and P(k-2)) is closed on that row's date
+  // (its due date if the row has no date). Its renewal, interest, late and penalty fees are capped at what was
+  // paid or waived on rows tagged with that bucket, so nothing more is billed and later periods start from there.
+  const fc = k => P.some(x => x.force && x.tag === T(k));
   const isMat = x => x.tag === 'final repayment' || x.tag === 'partial repayment';
   const sumP = (f, v) => P.reduce((s, x) => s + (f(x) ? v(x) : 0), 0);
   const prinLE = (d, excl) => sumP(x => x.date <= d && (!excl || x.tag !== excl), x => x.prin);
@@ -764,18 +867,14 @@ function computeLoan_(L, P, A, W) {
   // Extra grace: on the row that cleared the period (old rule) OR on any row tagged with that
   // period, e.g. a "Renewal 2" row with nothing applied (grace granted before payment)
   const extTag = f => (f ? Math.max(0, ...P.filter(f).map(x => x.extra)) : 0);
-  // Grace end. Used ONLY for the late fee, the penalty fee, the on-time renewal rate and the
-  // "In grace" / "Past due" status. It does NOT stop interest.
   const graceEnd = (due, d, f) => workday_(due, G + Math.max(waive(d), extTag(f)));
   const r2 = x => Math.round(x * 100) / 100;
+  const fcDate = k => { const ds = P.filter(x => x.force && x.tag === T(k) && x.date != null).map(x => x.date); return ds.length ? Math.max(...ds) : DUE(k); };
+  const fcCap = (k, v, g) => (fc(k) ? Math.min(v, sumP(tg(k), g)) : v);
 
   // date principal was fully repaid (early payoff), if any
   let cum = 0, payoffDate = null;
   for (const x of P) { cum += x.prin; if (cum >= K - 0.005) { payoffDate = x.date; break; } }
-  // Full payoff on or before a checkpoint's grace end = treated as paid off BEFORE that due date
-  // (as if settled on an SOA generated before the checkpoint expired): no renewal fee, no late or
-  // penalty fee for it. Interest still runs to the actual payoff date.
-  const paidOffBy = (due, f) => payoffDate != null && payoffDate <= graceEnd(due, payoffDate, f);
 
   const paid = {}, amt = {};
   // paid date for a checkpoint
@@ -784,9 +883,9 @@ function computeLoan_(L, P, A, W) {
     if ((typeof t === 'function' ? t(due) : t) <= 0.005) return due;   // nothing billed for this period
     const d = cover(f, v, t);
     if (d != null) return d;
-    // Paid off before this checkpoint fell due, or within its grace: nothing was billed, so it is closed.
-    // A checkpoint whose grace had already ended at payoff stays open (and its fees keep running) until cleared.
-    return paidOffBy(due, f) ? payoffDate : null;
+    // Paid off BEFORE this checkpoint fell due: nothing was billed, so it is closed.
+    // A checkpoint already due at payoff stays open (and its fees keep running) until cleared.
+    return payoffDate != null && payoffDate < due ? payoffDate : null;
   };
   // Interest is paid oldest period first, whatever row it is entered on: a period closes on the first
   // payment date where (a) its own renewal (+ 90-day minimum principal / maturity principal) on its tagged
@@ -802,35 +901,49 @@ function computeLoan_(L, P, A, W) {
       if (ownF(x)) own += ownV(x);
       if (own >= ownNeed - 0.005 && paidInt >= prevInt + intTo(x.date) - 0.005) return x.date;
     }
-    return paidOffBy(due, ownF) ? payoffDate : null;
+    return payoffDate != null && payoffDate < due ? payoffDate : null;
   };
   const intBefore = k => { let t = 0; for (let j = 1; j < k; j++) t += amt['int' + j] || 0; return t; };
-  // start of interest period k = end of period k-1 (its due date, or its payment date if paid after it).
+  // start of interest period k = end of period k-1 (its due date, or its payment date if paid late).
   // Period 1 starts at Day 30: Days 1-30 are covered by the upfront interest.
-  // Grace does NOT cover interest: interest counts every day from the due date until the period is
-  // paid (or until the As-of date while it is unpaid). effEnd(k) = the date period k's interest runs to.
+  // Interest always runs on actual days: a period's interest runs to its payment date (or the SOA date if
+  // unpaid), with a minimum of its due date when paid early. The grace period only covers the late fee
+  // and penalty, not interest. effEnd(k) = the date period k's interest runs to (callers apply the minimum).
+  const fk = k => (k === N ? (x => x.tag === 'final repayment') : tg(k));
+  // A force-closed period ends on its due date: the next period's interest runs from that due date
+  // (a full period), on the principal balance left after the force-close payment.
   const effEnd = k => {
+    if (fc(k)) return END(k);
     const due = END(k), pd = paid['R' + k];
     return Math.max(due, pd != null ? pd : A);
   };
-  const effDay = (k, d) => Math.max(END(k), d);     // interest end for a payment on day d
+  const effDay = (k, d) => d;   // a payment on day d covers interest up to day d (actual days)
   const start = k => k === 1 ? D(1) : Math.max(END(k - 1), effEnd(k - 1));
-  const intBase = k => r * Math.max(0, K - prinLE(start(k)));
+  // date whose principal balance period k's interest is charged on
+  const balAt = k => (k > 1 && fc(k - 1)) ? Math.max(start(k), fcDate(k - 1)) : start(k);
+  // interest rate for interest paid on day d: discounted only on the day of a qualifying full settlement
+  const rateFor = (due, d) => (payDisc && d != null && d >= payoffDate) ? rPay : r;
+  const intBase = (k, d) => rateFor(DUE(k), d) * Math.max(0, K - prinLE(balAt(k)));
   // 90-day minimum principal for R1/R2 (never more than what is still outstanding at that cycle)
   const minPrin = k => (is90 && k <= 2) ? r2(Math.min(CFG.MIN_PRINCIPAL_90 * K, Math.max(0, K - prinLE(DUE(k), T(k))))) : 0;
 
   const renewal = k => {
     const due = DUE(k);
     if (A < due) return 0;
-    if (paidOffBy(due, tg(k))) return 0;               // paid off by its grace end: the loan never renewed
+    if (payoffDate != null && payoffDate < due) return 0;   // loan paid off before this renewal fell due: nothing billed
+    // loan fully paid off within this renewal's grace period: the renewal fee is waived
+    // (anything already paid toward it stays as paid, so it never shows as an overpayment)
+    if (payoffDate != null && payoffDate <= graceEnd(due, payoffDate, tg(k)))
+      return r2(Math.min(k <= 2 ? 0.01 * K : 0.015 * K, sumP(x => x.tag === T(k) && x.date <= payoffDate, x => x.ren)));
     const rate = k <= 2 ? 0.01 : 0.015;
     const g = Math.max(0, K - prinLE(due, T(k)));
     const o = k <= 2 ? sumP(x => x.tag === T(k) && x.date <= graceEnd(due, null, tg(k)), x => x.prin)
       : Math.min(CFG.STEP_PRINCIPAL_180 * K, g);
     const om = k <= 2 ? Math.max(o, minPrin(k)) : o;   // 90-day: 10% is required, not optional
-    const intb = k === 1 ? 0 : intBase(k);              // R1 on time = 0 extra days (upfront covers Day 1-30)
-    const t = rate * (g - om) + intb + om;
-    const d = t <= 0.005 ? null : cover(tg(k), x => x.ren + x.int + x.prin, t);
+    // R1 on time = 0 extra days (upfront covers Day 1-30). The interest a payment must cover depends on
+    // its date (early-payment discount), so the threshold is evaluated at each payment date.
+    const tAt = d2 => rate * (g - om) + (k === 1 ? 0 : intBase(k, d2)) + om;
+    const d = tAt(due) <= 0.005 ? null : cover(tg(k), x => x.ren + x.int + x.prin, tAt);
     const prior = k === 4 ? [paid.P1] : k === 5 ? [paid.P1, paid.P2] : [];
     const net = prior.every(v => v != null) && (d == null ? A <= graceEnd(due, null, tg(k)) : d <= graceEnd(due, d, tg(k)));
     // Renewal rule (90- and 180-day loans):
@@ -841,22 +954,32 @@ function computeLoan_(L, P, A, W) {
     return r2(net ? rate * (g - om) : rate * K);
   };
   // period in which an early payoff happened: its interest (actual days) is settled with the final payment
-  const kPay = payoffDate == null ? null : Array.from({ length: N - 1 }, (_, i) => i + 2).find(k => END(k) > payoffDate || (k < N && paidOffBy(DUE(k), tg(k))));
-  const idays = {};                                  // interest days billed per period (shown on the SOA)
+  const kPay = payoffDate == null ? null : Array.from({ length: N - 1 }, (_, i) => i + 2).find(k => END(k) > payoffDate);
+  // Payoff (full settlement) is evaluated on its own, against the MATURITY date: settling in full on day d
+  // qualifies when d is on/before settleBy and the maturity due date is on/after dueFrom, even if the
+  // next renewal falls before dueFrom.
+  const settleDiscount = d => (d == null) ? null
+    : (CFG.DISCOUNTS || []).find(x => d <= toDay_(x.settleBy) && matDue >= toDay_(x.dueFrom)) || null;
+  const payDisc = settleDiscount(payoffDate);
+  const rPay = payDisc ? Math.max(0, r - payDisc.rateCut) : r;       // rate for the settlement period's interest
+  const idays = {}, irate = {};                      // interest days / rate billed per period (shown on the SOA)
   const interest = k => {
     if (kPay != null && k >= kPay) {
       if (k !== N) { idays[k] = 0; return 0; }
       const s0 = start(kPay);
       idays[k] = Math.max(0, payoffDate - s0);
-      return r2(r * Math.max(0, K - prinLE(s0)) * idays[k] / 30);
+      irate[k] = rPay;
+      return r2(rPay * Math.max(0, K - prinLE(balAt(kPay))) * idays[k] / 30);
     }
     const s = start(k);
     let e = Math.max(END(k), effEnd(k));
     if (payoffDate != null && payoffDate < e) e = Math.max(s, payoffDate);   // no interest after full payoff
     idays[k] = Math.max(0, e - s);
-    return r2(r * Math.max(0, K - prinLE(s)) * idays[k] / 30);
+    const pd = paid['R' + k];                        // closed on/before settleBy -> early-payment discount
+    // interest still unpaid at a qualifying full settlement (period closed on/after the payoff date, or still open) -> discounted
+    irate[k] = payDisc && (pd == null || pd >= payoffDate) ? rPay : r;
+    return r2(irate[k] * Math.max(0, K - prinLE(balAt(k))) * idays[k] / 30);
   };
-  // Late / penalty fee: nothing within grace; after grace, counted from the due date.
   const fee = (due, pd, perDay, f) => {
     if (A < due) return 0;
     const e = pd != null ? pd : A;
@@ -865,27 +988,30 @@ function computeLoan_(L, P, A, W) {
 
   // ---- renewals (k = 1..N-1); 90-day R1/R2 also need the 10% principal to count as paid
   for (let k = 1; k <= N - 1; k++) {
-    amt['ren' + k] = renewal(k);
+    amt['ren' + k] = r2(fcCap(k, renewal(k), x => x.ren));
     amt['min' + k] = minPrin(k);
     const withPrin = is90 && k <= 2;
     // R period closes only when its renewal AND all interest accrued up to that payment date are paid
     // (plus the 10% minimum principal on 90-day loans). Until then interest and the late fee keep running.
-    const sK = start(k), balK = Math.max(0, K - prinLE(sK));
-    const intTo = d => r * balK * Math.max(0, effDay(k, d) - sK) / 30;
+    const sK = start(k), balK = Math.max(0, K - prinLE(balAt(k)));
+    const intTo = d => rateFor(DUE(k), d) * balK * Math.max(0, Math.max(END(k), effDay(k, d)) - sK) / 30;
     paid['R' + k] = closeWhen(DUE(k), tg(k), x => x.ren + (withPrin ? x.prin : 0),
       amt['ren' + k] + amt['min' + k], intBefore(k), intTo);
+    if (fc(k)) paid['R' + k] = fcDate(k);
     if (!is90 && k >= 3) {
       const j = k - 2;
       const step = Math.min(CFG.STEP_PRINCIPAL_180 * K, Math.max(0, K - prinLE(DUE(k), T(k))));
       amt['prin' + j] = r2(step);
-      paid['P' + j] = covered(DUE(k), tg(k), x => x.prin, step);
+      // a full payoff after the due date also pays this principal step, so its penalty stops then
+      paid['P' + j] = covered(DUE(k), tg(k), x => x.prin, step) ?? (payoffDate != null && A >= DUE(k) ? Math.max(DUE(k), payoffDate) : null);
+      if (fc(k)) paid['P' + j] = fcDate(k);
     }
-    amt['int' + k] = A < DUE(k) ? 0 : interest(k);   // R1 interest = days after Day 30 only
+    amt['int' + k] = A < DUE(k) ? 0 : r2(fcCap(k, interest(k), x => x.int));   // R1 interest = days after Day 30 only
   }
   // ---- maturity
   const p0 = sumP(x => x.tag === T(1) || x.tag === T(2), x => x.prin);
   amt.prinM = r2(Math.max(0, (is90 ? 1 : CFG.MATURITY_SHARE_180) * K - p0));
-  const sM = start(N), balM = Math.max(0, K - prinLE(sM));
+  const sM = start(N), balM = Math.max(0, K - prinLE(balAt(N)));
   paid.MP = covered(matDue, isMat, x => x.prin, amt.prinM);        // penalty stops when principal is paid
   // Late maturity: 1.5% renewal on the ORIGINAL principal (same late rule as every renewal). The first
   // charge applies once the maturity grace has passed; a further charge falls on every 30th day after
@@ -899,7 +1025,7 @@ function computeLoan_(L, P, A, W) {
   })();
   amt.renM = r2(CFG.LATE_RENEWAL_RATE * amt.extBase * amt.extCount);
   paid.M = closeWhen(matDue, isMat, x => x.prin + x.ren, amt.prinM + amt.renM, intBefore(N),
-    d => r * balM * Math.max(0, effDay(N, d) - sM) / 30);
+    d => rateFor(matDue, d) * balM * Math.max(0, Math.max(matDue, effDay(N, d)) - sM) / 30);
   paid['R' + N] = paid.M;
   amt.intM = interest(N);
 
@@ -911,23 +1037,22 @@ function computeLoan_(L, P, A, W) {
   for (let k = 1; k <= N - 1; k++) {
     const items = [item('Renewal fee', amt['ren' + k], ap(tg(k), x => x.ren), 'fee')];
     const dd = idays[k] || 0;
-    items.push(item(k === 1 ? `Interest (${dd} day${dd === 1 ? '' : 's'} after R1 due date)` : `Interest (${dd} days)`, amt['int' + k], ap(tg(k), x => x.int), 'fee'));
+    const dtag = irate[k] != null && irate[k] < r - 1e-9 && dd > 0 ? `, ${(irate[k] * 100).toFixed(2)}% early-payment discount` : '';
+    items.push(item(k === 1 ? `Interest (${dd} day${dd === 1 ? '' : 's'} after R1 due date${dtag})` : `Interest (${dd} days${dtag})`, amt['int' + k], ap(tg(k), x => x.int), 'fee'));
     if (is90) items.push(item('Principal (10% minimum)', amt['min' + k], ap(tg(k), x => x.prin), 'prin'));
-    items.push(item('Late fee', fee(DUE(k), paid['R' + k], CFG.LATE_FEE_PER_DAY, tg(k)), ap(tg(k), x => x.late), 'fee'));
-    const c = { cp: cpLabel(k), due: DUE(k), paidR: paid['R' + k], items, f: tg(k) };
+    items.push(item('Late fee', fcCap(k, fee(DUE(k), paid['R' + k], CFG.LATE_FEE_PER_DAY, tg(k)), x => x.late), ap(tg(k), x => x.late), 'fee'));
+    const c = { cp: cpLabel(k), due: DUE(k), paidR: paid['R' + k], items, f: tg(k), forced: fc(k) };
     if (!is90 && k >= 3) {
       const j = k - 2;
       items.push(item(`Principal (P${j}, 20%)`, amt['prin' + j], ap(tg(k), x => x.prin), 'prin'));
-      items.push(item('Penalty fee', fee(DUE(k), paid['P' + j], CFG.PENALTY_PER_DAY, tg(k)), ap(tg(k), x => x.pen), 'fee'));
+      items.push(item('Penalty fee', fcCap(k, fee(DUE(k), paid['P' + j], CFG.PENALTY_PER_DAY, tg(k)), x => x.pen), ap(tg(k), x => x.pen), 'fee'));
       c.paidP = paid['P' + j];
     }
     cps.push(c);
   }
   const finTag = x => x.tag === 'final repayment';
-  // early payoff: the payoff period's interest is billed with the final payment, so it is due from the payoff date
-  const matShownDue = payoffDate != null && payoffDate < matDue ? payoffDate : matDue;
-  cps.push({ cp: 'Maturity', due: matShownDue, paidR: paid.M, paidP: paid.M, f: finTag, items: [
-    item(`Interest (${idays[N] || 0} days)`, amt.intM, ap(x => x.tag === 'final repayment', x => x.int), 'fee'),
+  cps.push({ cp: 'Maturity', due: matDue, paidR: paid.M, paidP: paid.M, f: finTag, items: [
+    item(`Interest (${idays[N] || 0} days${irate[N] != null && irate[N] < r - 1e-9 && idays[N] > 0 ? `, ${(irate[N] * 100).toFixed(2)}% early-payment discount` : ''})`, amt.intM, ap(x => x.tag === 'final repayment', x => x.int), 'fee'),
     item('Principal (balance)', amt.prinM, ap(isMat, x => x.prin), 'prin'),
     // maturity gets the same 2-business-day grace (+ Extra Grace) as every other due date
     item('Penalty fee', fee(matDue, paid.MP, CFG.PENALTY_PER_DAY, finTag), ap(finTag, x => x.pen), 'fee'),
@@ -960,12 +1085,12 @@ function computeLoan_(L, P, A, W) {
   intItems.forEach(it => { const use = Math.min(it.amount, Math.max(0, poolInt)); it.applied = r2(use); poolInt -= use; });
   if (poolInt > 0.005 && intItems.length) intItems[intItems.length - 1].applied = r2(intItems[intItems.length - 1].applied + poolInt);
 
-  // ---- balances as of A (only checkpoints already due); ticked charges are waived for this statement
+  // ---- balances as of A (only checkpoints already due)
   const totalPrinPaid = sumP(() => true, x => x.prin);
   const outstanding = r2(Math.max(0, K - totalPrinPaid));
   let prinRoom = outstanding;                       // principal due can never exceed what's outstanding
   const dueLines = [];
-  let dueNow = 0, pastDue = 0, feesDue = 0, waived = 0;
+  let dueNow = 0, pastDue = 0, feesDue = 0, waivedRenewal = 0, waived = 0;
   cps.forEach(c => {
     const isDue = A >= c.due;
     const ext = extTag(c.f);
@@ -975,16 +1100,24 @@ function computeLoan_(L, P, A, W) {
       const itemDue = isDue || it.charged;
       let bal = Math.max(0, it.amount - it.applied);
       if (it.kind === 'prin') { bal = Math.min(bal, prinRoom); if (isDue) prinRoom -= bal; }
-      bal = r2(itemDue ? bal : 0);
-      const key = waiverKey_(L.id, c.cp, it.name);
-      it.waived = it.kind === 'fee' && bal > 0.005 && W.has(key) ? bal : 0;   // principal is never waived
-      it.balance = r2(bal - it.waived);
-      if (bal > 0.005) {
+      // DASHBOARD: charges ticked in "Waive charges" are waived on this statement only (principal never)
+      const wkey = waiverKey_(L.id, c.cp, it.name);
+      it.waived = itemDue && it.kind === 'fee' && bal > 0.005 && WV.has(wkey) ? r2(bal) : 0;
+      it.balance = r2(itemDue ? bal - it.waived : 0);
+      if (itemDue && it.waived > 0.005) {
+        dueLines.push({ cp: c.cp, due: c.due, name: it.name, amount: it.amount, applied: it.applied, balance: 0, waived: it.waived,
+          dpd: Math.max(0, A - c.due), kind: it.kind, graceEnd: isDue ? gEnd : null, late: false, graceWaive: false, key: wkey, status: 'Waived' });
+        waived += it.waived;
+        return;
+      }
+      if (itemDue && it.balance > 0.005) {
         const late = isDue && A > gEnd;
-        dueLines.push({ cp: c.cp, due: c.due, name: it.name, kind: it.kind, key, amount: it.amount, applied: it.applied,
-          balance: it.balance, waived: it.waived, dpd: Math.max(0, A - c.due),
-          status: it.waived ? 'Waived' : !isDue ? 'Due' : late ? 'Past due' : ext > 0 ? `In grace (extended to ${fmtDate_(gEnd, 'd-MMM')})` : 'In grace' });
-        if (it.waived) { waived += it.waived; return; }
+        // payoff quote: a renewal fee still within its grace period is waived on full settlement
+        const graceWaive = payoffDate == null && isDue && !late && it.name === 'Renewal fee';
+        if (graceWaive) waivedRenewal += it.balance;
+        dueLines.push({ cp: c.cp, due: c.due, name: it.name, amount: it.amount, applied: it.applied,
+          balance: it.balance, dpd: Math.max(0, A - c.due), kind: it.kind, graceEnd: isDue ? gEnd : null, late, graceWaive, waived: 0, key: wkey,
+          status: !isDue ? 'Due' : late ? 'Past due' : ext > 0 ? `In grace (extended to ${fmtDate_(gEnd, 'd-MMM')})` : 'In grace' });
         dueNow += it.balance;
         if (late) pastDue += it.balance;
         if (it.kind !== 'prin') feesDue += it.balance;
@@ -993,15 +1126,35 @@ function computeLoan_(L, P, A, W) {
   });
 
   // ---- accrued interest on the current (not yet due) period, for payoff
-  let accrued = 0;
+  // If settling in full on the statement date would qualify for an early-settlement discount, the
+  // payoff quote uses the discounted rate; accruedRegular keeps the undiscounted figure for comparison.
+  let accrued = 0, accruedRegular = 0, accruedFrom = null, accruedDays = 0;
+  const quoteDisc = payoffDate == null ? settleDiscount(A) : null;
   for (let k = 1; k <= N && payoffDate == null; k++) {
     if (A < END(k)) {
       const s = start(k);
-      if (A > s) accrued = r * Math.max(0, K - prinLE(s)) * (A - s) / 30;
+      if (A > s) {
+        accruedFrom = s; accruedDays = A - s;
+        const base = Math.max(0, K - prinLE(balAt(k))) * (A - s) / 30;
+        accruedRegular = r * base;
+        accrued = (quoteDisc ? Math.max(0, r - quoteDisc.rateCut) : r) * base;
+      }
       break;
     }
   }
-  accrued = r2(accrued);
+  accrued = r2(accrued); accruedRegular = r2(accruedRegular);
+  // Interest of periods already due but still unpaid is part of the settlement too: at the discounted
+  // rate it would be amount x (discounted rate / regular rate), less what has already been paid on it.
+  let openIntSaving = 0;
+  if (quoteDisc && r > 0) {
+    const rq = Math.max(0, r - quoteDisc.rateCut);
+    cps.forEach(c => c.items.forEach(it => {
+      if (!it.name.startsWith('Interest') || !(it.balance > 0.005)) return;
+      const discBal = Math.max(0, r2(it.amount * rq / r) - it.applied);
+      openIntSaving += it.balance - discBal;
+    }));
+  }
+  const discountSaving = r2(accruedRegular - accrued + openIntSaving);
 
   // ---- previous checkpoint
   const tagRows = k => k === N ? x => x.tag === 'final repayment' : tg(k);
@@ -1012,9 +1165,9 @@ function computeLoan_(L, P, A, W) {
     const owed = c.items.reduce((t, it) => t + it.balance, 0);
     const pd = Math.max(c.paidR || 0, c.paidP || 0);
     prev = { cp: cpLabel(prevK), text: owed <= 0.005 && (c.paidR != null || c.paidP != null)
-      ? `${cpLabel(prevK)} settled ${fmtDate_(pd, 'd-MMM-yyyy')}`
+      ? `${cpLabel(prevK)} ${c.forced ? 'closed' : 'settled'} ${fmtDate_(pd, 'd-MMM-yyyy')}`
       : owed <= 0.005 ? `${cpLabel(prevK)} settled`
-      : `${cpLabel(prevK)} unpaid (PHP ${money_(owed)}) - see Amounts Due` };
+      : `${cpLabel(prevK)} unpaid (PHP ${owed.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}) - see Amounts Due` };
   }
 
   // ---- next due: first upcoming checkpoint not already settled in advance, itemised
@@ -1061,14 +1214,44 @@ function computeLoan_(L, P, A, W) {
   else if (dueNow > 0.005) status = dueLines.some(l => l.status.startsWith('In grace (extended')) ? 'Due - extended grace' : 'Due - in grace';
   else status = 'Current';
 
+  // ---- full payment (payoff) breakdown: the payoff amount, line by line
+  const payoffLines = [];
+  if (outstanding > 0.005) {
+    payoffLines.push({ cat: 'principal', name: 'Outstanding principal', amount: outstanding });
+    dueLines.filter(l => l.kind !== 'prin' && !(l.waived > 0.005)).forEach(l => {
+      const cat = l.name.startsWith('Interest') ? 'interest' : l.name.startsWith('Renewal fee') ? 'renewal'
+        : l.name === 'Late fee' ? 'late' : l.name === 'Penalty fee' ? 'penalty' : 'other';
+      if (l.graceWaive) payoffLines.push({ cat: 'waived', name: `${l.cp} renewal fee PHP ${fmtMoney_(l.balance)} - waived if fully settled within grace (to ${fmtDate_(l.graceEnd, 'd-MMM')})`, amount: 0 });
+      else payoffLines.push({ cat, name: `${l.cp} ${l.name.charAt(0).toLowerCase()}${l.name.slice(1)}`, amount: l.balance });
+    });
+    if (accruedRegular > 0.005) payoffLines.push({ cat: 'accrued', name: `Interest accrued ${fmtDate_(accruedFrom + 1, 'd-MMM')} to ${fmtDate_(A, 'd-MMM-yyyy')} (${accruedDays} day${accruedDays === 1 ? '' : 's'})`, amount: accruedRegular, days: accruedDays });
+    payoffLines.sort((a, b) => (a.cat === 'waived') - (b.cat === 'waived'));
+    if (discountSaving > 0.005) payoffLines.splice(payoffLines.findIndex(l => l.cat === 'waived') < 0 ? payoffLines.length : payoffLines.findIndex(l => l.cat === 'waived'), 0, { cat: 'discount', name: `${quoteDisc.name} (interest at ${((r - quoteDisc.rateCut) * 100).toFixed(2)}% instead of ${(r * 100).toFixed(2)}%)`, amount: -discountSaving });
+  }
+
   return {
-    loan: L, maturity: matDue, outstanding, dueNow: r2(dueNow), pastDue: r2(pastDue), waived: r2(waived),
-    payoff: r2(outstanding + feesDue + accrued), accrued, dueLines, next, prev, status, checkpoints: cps, paid,
+    loan: L, maturity: matDue, payoffLines, accruedDays, waived: r2(waived), outstanding, dueNow: r2(dueNow), pastDue: r2(pastDue),
+    payoff: r2(outstanding + feesDue + accrued - openIntSaving - waivedRenewal), accrued, waivedRenewal: r2(waivedRenewal), dueLines, next, prev, status, checkpoints: cps, paid,
+    discount: payDisc ? { name: payDisc.name, applied: true, rate: rPay, regular: r }
+      : quoteDisc && outstanding > 0.005 ? { name: quoteDisc.name, applied: false, rate: Math.max(0, r - quoteDisc.rateCut), regular: r, saving: discountSaving, settleBy: quoteDisc.settleBy }
+      : null,
   };
 }
 
+
+function discountNotes_(st) {
+  return (CFG.DISCOUNTS || []).filter(d =>
+    st.loans.some(x => x.discount && x.discount.name === d.name)).map(d => {
+    const by = fmtDate_(toDay_(d.settleBy), 'd-MMM-yyyy'), from = fmtDate_(toDay_(d.dueFrom), 'd-MMM-yyyy');
+    const cut = (d.rateCut * 100).toFixed(2);
+    return `${d.name}: loans fully settled on or before ${by}, with a maturity date on or after ${from}, ` +
+      `get a ${cut}% reduction in the monthly interest rate (e.g. 1.75% to ${(1.75 - d.rateCut * 100).toFixed(2)}%) on the interest included in the settlement. ` +
+      'The full payment amount on this statement already includes it where the loan qualifies. Renewal and partial payments do not qualify.';
+  });
+}
+
 /** Pure: statement notes for the tenures shown on this SOA. */
-function scheduleNotes_(tenures, hasWaivers) {
+function scheduleNotes_(tenures) {
   const t = tenures && tenures.length ? tenures : [CFG.DEFAULT_TENURE];
   const both = t.length > 1;
   const notes = [];
@@ -1076,19 +1259,19 @@ function scheduleNotes_(tenures, hasWaivers) {
     'A renewal fee of 1% and a minimum principal payment of 10% of the original principal are due 29 and 59 days after the crediting date (Day 30 and Day 60, counting the crediting date as Day 1), with interest due on Day 60. The remaining principal and final interest are due at maturity, 90 days from the crediting date.');
   notes.push('A maturity date that falls on a Saturday or Sunday moves to the following Monday.');
   notes.push(`A grace period of ${CFG.GRACE_BUSINESS_DAYS} business days applies to every due date, including the maturity date. The grace period covers only the late fee and the penalty fee: interest accrues daily from the due date until payment, including during the grace period. Beyond the grace period, a late fee of PHP ${CFG.LATE_FEE_PER_DAY}/day applies to unpaid renewal fees, interest and minimum principal, and a penalty of PHP ${CFG.PENALTY_PER_DAY}/day to unpaid scheduled principal, counted from the due date.`);
-  notes.push('If the loan is paid in full on or before the end of a due date\'s grace period, that billing period is treated as paid off before its due date: no renewal fee and no late fee apply, and interest is charged up to the payoff date.');
   notes.push('Collection fees, where charged, are listed under the billing period they relate to and are payable together with it.');
   notes.push('A billing period is settled only when its renewal fee and interest are fully paid; until then, interest and the late fee continue to accrue. Penalty fees stop once the expected principal for that period is paid. This applies even if the loan principal is paid off later.');
-  if (hasWaivers) notes.push('Charges marked "Waived" have been waived for this statement only. Charges that continue to accrue after the statement date are not covered by the waiver.');
-  notes.push('Payoff amount includes outstanding principal, unpaid charges and interest accrued to the statement date. Payments made after the statement date are not reflected.');
+  notes.push('The full payment amount includes outstanding principal, unpaid charges and interest accrued to the statement date. A renewal fee still within its grace period is not included, as it is waived when the loan is fully settled within the grace period. Payments made after the statement date are not reflected.');
   return notes;
 }
+
 
 /** Pure: key matching one charge line across a reload (drawdown + checkpoint + kind of charge). */
 function waiverKey_(id, cp, name) {
   const type = String(name || '').replace(/\s*\(.*$/, '').trim().toLowerCase();   // "Interest (3 days ...)" -> "interest"
   return `${id}|${cp}|${type}`;
 }
+function money_(n) { return fmtMoney_(n); }
 
 // ---------------------------------------------------------------- helpers (pure)
 const MONTHS_ = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
@@ -1116,11 +1299,17 @@ function toDay_(v) {
 /** BROWSER: day number -> text for the patterns the statement uses (d-MMM-yyyy, d-MMM, yyyy-MM-dd). */
 function fmtDate_(d, pattern) {
   const x = new Date(d * 864e5), dd = x.getUTCDate(), mm = x.getUTCMonth(), yy = x.getUTCFullYear();
+  if (pattern === 'd MMM yyyy') return dd + ' ' + MON3_[mm] + ' ' + yy;
+  if (pattern === 'd MMM') return dd + ' ' + MON3_[mm];
+  if (pattern === 'EEE, d MMM yyyy') return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.getUTCDay()] + ', ' + dd + ' ' + MON3_[mm] + ' ' + yy;
   if (pattern === 'yyyy-MM-dd') return yy + '-' + String(mm + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
   if (pattern === 'd-MMM') return dd + '-' + MON3_[mm];
   return dd + '-' + MON3_[mm] + '-' + yy;
 }
-function money_(n) { return Number(n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+// ---------------------------------------------------------------- helpers (pure)
+
+/** Any date-ish value -> integer day number (UTC days since epoch), or null. */
+function fmtMoney_(n) { return (Math.round((+n || 0) * 100) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function toNum_(v) {
   if (typeof v === 'number') return v;
   const n = parseFloat(String(v || '').replace(/[^0-9.\-]/g, ''));
@@ -1148,11 +1337,11 @@ function pick_(tbl, row, names) {
   for (const n of names) if (tbl.has(n) && tbl.get(row, n) !== '') return tbl.get(row, n);
   return '';
 }
-if (typeof module !== 'undefined') module.exports = { CFG, makeTable_, buildStatement_, computeLoan_, scheduleNotes_, waiverKey_, toDay_, fmtDate_, toNum_, toRate_, toTenure_ };
-
+if (typeof module !== 'undefined') module.exports = { CFG, makeTable_, buildStatement_, computeLoan_, scheduleNotes_, discountNotes_, waiverKey_, toDay_, fmtDate_, fmtMoney_, toNum_, toRate_, toTenure_ };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════════════════════
    SOA GENERATOR — page logic (data load, statement document, preview, PDF, Drive repository)
@@ -1163,7 +1352,7 @@ var SOA_API = 'https://script.google.com/macros/s/AKfycbyhDt6CG98tC4YuFh3RLOIi5p
 
 var DATA = null;                       // { dis, drw, rep } tables
 var DEALERS = [];                      // [{ name, loans:[{id, unit}] }]
-var G = { dealer: '', loan: '', asOf: '', prepared: '', note: '', busy: false, waive: new Set(), waiveSel: '' };   // waive = waiverKey_ values ticked for this selection
+var G = { dealer: '', loan: '', asOf: '', prepared: '', note: '', busy: false, waive: new Set(), waiveSel: '', view: 'ext' };   // view: ext = dealer copy, int = internal copy   // waive = waiverKey_ values ticked for this selection
 var REPO = { rows: null, folderUrl: '', err: '', loading: false, table: null };
 
 /* ── formatting ── */
@@ -1200,7 +1389,7 @@ async function loadAll() {
 /* ══════════════ statement → document blocks (shared by preview and PDF) ══════════════ */
 function buildDoc_(st, info) {
   const B = [], h = st.head, t = st.totals;
-  B.push({ t: 'head', company: info.company || CFG.COMPANY_NAME, address: info.address || CFG.COMPANY_ADDRESS, title: 'STATEMENT OF ACCOUNT' });
+  B.push({ t: 'head', company: info.company || CFG.COMPANY_NAME, address: info.address || CFG.COMPANY_ADDRESS, title: 'STATEMENT OF ACCOUNT - INTERNAL COPY (not for dealer distribution)' });
   B.push({ t: 'meta', rows: [
     ['Dealership', st.dealer, 'As of', dtx(st.asOf)],
     ['Dealer / Borrower', h.dealerName || '', 'Date generated', manilaStamp(st.generated)],
@@ -1212,8 +1401,9 @@ function buildDoc_(st, info) {
   B.push({ t: 'summary', rows: [
     ['Original principal', t.principal], ['Outstanding principal', t.outstanding],
     ['Total amount due as of statement date', t.dueNow, true], ['   of which past due (beyond grace)', t.pastDue],
-    ['Payoff amount if fully settled on statement date', t.payoff], ['Total payments received to date', t.received],
-  ].concat(t.waived > 0.005 ? [['Charges waived on this statement', t.waived]] : [])
+    [t.discountSaving > 0.005 ? 'Full payment amount if settled on statement date (discount applied)' : 'Full payment amount if settled on statement date', t.payoff, true],
+  ].concat(t.discountSaving > 0.005 ? [['   ' + [...new Set(st.loans.filter(x => x.discount).map(x => x.discount.name))].join(', ') + ' included', t.discountSaving]] : [])
+   .concat([['Total payments received to date', t.received]]).concat(t.waived > 0.005 ? [['Charges waived on this statement', t.waived]] : [])
    .concat(t.trackerWaived > 0.005 ? [['Charges waived (recorded in tracker)', t.trackerWaived]] : []) });
   B.push({ t: 'section', title: 'LOANS' });
   B.push({ t: 'table', headers: ['Drawdown ID', 'Unit / Plate', 'Credit Date (Day 1)', 'Maturity (Tenure)', 'Original Principal', 'Outstanding Principal', 'Amount Due', 'Status'],
@@ -1236,25 +1426,16 @@ function buildDoc_(st, info) {
     B.push({ t: 'table', headers: ['Drawdown ID', 'Checkpoint', 'Due Date', 'Particulars', 'Waived'], money: [4], rows: wl, boldRows: [wl.length - 1] });
   }
 
-  // ---- settle everything now: itemised payoff as of the statement date (adds up to the summary's payoff amount)
+  // ---- full payment breakdown (payoffLines from the engine; adds up to the summary's full payment amount)
   const so = [], soBold = [];
-  const multi = st.loans.filter(x => x.payoff > 0.005).length > 1;
-  const cpWord = cp => String(cp).replace(/^R(\d)(\/P(\d))?$/, (m, r, x, p) => 'Renewal ' + r + (p ? ' / P' + p : ''));
-  const itemWord = n => String(n).replace(/^Interest \((\d+) days?\)$/, 'Interest, $1 days').replace(/^Interest \((\d+) days? after R1 due date\)$/, 'Interest, $1 days after R1 due date');
   st.loans.forEach(x => {
-    if (x.payoff <= 0.005) return;
-    if (x.outstanding > 0.005) so.push([x.loan.id, 'Outstanding principal', x.outstanding]);
-    x.dueLines.filter(l => l.kind !== 'prin' && l.balance > 0.005)
-      .forEach(l => so.push([x.loan.id, cpWord(l.cp) + ' – ' + itemWord(l.name) + (l.status === 'Past due' ? ' (overdue)' : ''), l.balance]));
-    if (x.accrued > 0.005) so.push([x.loan.id, 'Interest accrued for the current period, up to ' + dtx(st.asOf), x.accrued]);
-    if (multi) { so.push(['', 'Subtotal – ' + x.loan.id, x.payoff]); soBold.push(so.length - 1); }
+    if (!(x.payoffLines || []).length) return;
+    x.payoffLines.forEach((l, i) => so.push([i ? '' : x.loan.id, l.cat === 'waived' ? 'Waived' : l.cat.charAt(0).toUpperCase() + l.cat.slice(1), l.name, l.cat === 'waived' ? '' : l.amount]));
+    so.push(['', '', 'Full payment amount ' + x.loan.id, x.payoff]); soBold.push(so.length - 1);
   });
   if (so.length) {
-    so.push(['', 'Total Full Settlement Amount (valid on ' + dtx(st.asOf) + ' only)', t.payoff]);
-    soBold.push(so.length - 1);
-    B.push({ t: 'section', title: 'FULL SETTLEMENT AMOUNT' });
-    B.push({ t: 'table', headers: ['Drawdown ID', 'Particulars', 'Amount'], money: [2], rows: so, boldRows: soBold });
-    B.push({ t: 'note', text: 'The full settlement amount above is valid only for payment on ' + dtx(st.asOf) + '. Interest continues to accrue daily after this date, and payment made after the grace period of a due date may be subject to a renewal fee and late fees. Please request an updated Statement of Account if settlement will be made on a later date.', italic: true });
+    B.push({ t: 'section', title: 'FULL PAYMENT BREAKDOWN (IF SETTLED ON ' + dtx(st.asOf).toUpperCase() + ')' });
+    B.push({ t: 'table', headers: ['Drawdown ID', 'Type', 'Particulars', 'Amount'], money: [3], rows: so, boldRows: soBold });
   }
 
   const nd = st.loans.filter(x => x.next || x.prev);
@@ -1281,7 +1462,9 @@ function buildDoc_(st, info) {
   }
 
   B.push({ t: 'section', title: 'NOTES' });
-  scheduleNotes_(st.tenures, t.waived > 0.005).forEach(n => B.push({ t: 'note', text: n }));
+  scheduleNotes_(st.tenures).forEach(n => B.push({ t: 'note', text: n }));
+  if (t.waived > 0.005) B.push({ t: 'note', text: 'Charges marked "Waived" have been waived for this statement only. Charges that continue to accrue after the statement date are not covered by the waiver.' });
+  discountNotes_(st).forEach(n => B.push({ t: 'note', text: n, bold: true }));
   B.push({ t: 'pay', title: CFG.PAYMENT_TITLE, rows: CFG.PAYMENT_DETAILS });
   B.push({ t: 'note', text: 'Please indicate the Drawdown ID(s) and SOA Reference No. when remitting, and send proof of payment to your account officer.', italic: true });
   if (info.payInstr) B.push({ t: 'note', text: String(info.payInstr), bold: true });
@@ -1379,6 +1562,187 @@ function docPdf_(B, ref) {
 }
 function pdfName_(ref, st) { return (ref + ' - ' + st.dealer + (st.onlyId ? ' - ' + st.onlyId : '') + ' - as of ' + fmtDate_(st.asOf, 'yyyy-MM-dd')).replace(/[\\/:*?"<>|]/g, ''); }
 
+/* ══════════════ Dealer copy (external SOA): designed A4 pages ══════════════ */
+const XS = { PAGE_W: 794, PAGE_H: 1123 };
+function xsP_(n) { return '<small>PHP</small>' + mny(n); }
+function xsD_(d) { return d == null ? '—' : fmtDate_(d, 'd MMM yyyy'); }
+function xsDW_(d) { return d == null ? '—' : fmtDate_(d, 'EEE, d MMM yyyy'); }
+function xsUnit_(x) { return [x.loan.unit, x.loan.plate].filter(Boolean).join(' · ') || x.loan.id; }
+
+/** Pure: everything the dealer copy shows, from the statement (same numbers as the internal copy). */
+function xsModel_(st) {
+  const t = st.totals, A = st.asOf;
+  const due = st.loans.flatMap(x => x.dueLines.filter(l => l.balance > 0.005));
+  const past = due.filter(l => l.late);
+  const nexts = st.loans.filter(x => x.next).map(x => x.next);
+  const nextDue = nexts.length ? Math.min(...nexts.map(n => n.due)) : null;
+  const hasDue = t.dueNow > 0.005;
+  const m = { hasDue, past: past.length > 0, nextDue };
+  const cover = [];
+  const add = (name, v) => { if (Math.abs(v) > 0.005) { const e = cover.find(c => c[0] === name); e ? e[1] += v : cover.push([name, v]); } };
+  if (hasDue) {
+    const ints = due.filter(l => l.name.startsWith('Interest'));
+    m.label = 'Please pay'; m.amount = t.dueNow; m.coverTitle = 'What this covers';
+    const reached = due.filter(l => l.due <= A);
+    const first = reached.length ? Math.min(...reached.map(l => l.due)) : null;
+    const gEnds = reached.filter(l => !l.late && l.graceEnd != null).map(l => l.graceEnd);
+    if (past.length) { m.when = 'Past due — please pay immediately'; m.pill = ['over', 'OVERDUE']; }
+    else if (first === A) { m.when = 'Due today, ' + xsDW_(A); m.pill = ['due', 'DUE TODAY']; }
+    else if (gEnds.length) { m.when = 'Due ' + xsDW_(first) + ' · no late fee if paid by ' + xsDW_(Math.min(...gEnds)); m.pill = ['grace', 'IN GRACE PERIOD']; }
+    else { m.when = 'Payable now'; }
+    due.forEach(l => {
+      if (l.kind === 'prin') add('Principal', l.balance);
+      else if (l.name.startsWith('Interest')) add(ints.length === 1 ? l.name.replace(/ after R1 due date/, '') : 'Interest', l.balance);
+      else if (l.name.startsWith('Renewal fee')) add('Renewal fee', l.balance);
+      else if (l.name === 'Late fee') add('Late fee', l.balance);
+      else if (l.name === 'Penalty fee') add('Penalty fee', l.balance);
+      else add(l.name, l.balance);
+    });
+  } else if (nexts.length) {
+    m.label = 'Nothing due today'; m.coverTitle = 'Next payment (estimate)';
+    m.amount = nexts.filter(n => n.due === nextDue).reduce((s, n) => s + n.total, 0);
+    m.when = 'Next payment due ' + xsDW_(nextDue);
+    nexts.filter(n => n.due === nextDue).forEach(n => n.lines.forEach(l => add(
+      l.name.startsWith('Principal') ? 'Principal' : l.name.startsWith('Renewal') ? 'Renewal fee' : l.name.startsWith('Interest') ? 'Interest (' + ((l.name.match(/\((\d+) days/) || [])[1] || '') + ' days)' : l.name, l.balance)));
+  } else { m.label = 'Nothing due today'; m.amount = null; m.when = t.outstanding > 0.005 ? 'No scheduled payment' : 'This account is fully paid.'; }
+  m.cover = cover;
+  // full payment, grouped
+  const pl = st.loans.flatMap(x => x.payoffLines || []);
+  const sumCat = c => pl.filter(l => l.cat === c).reduce((s, l) => s + l.amount, 0);
+  const accr = pl.filter(l => l.cat === 'accrued');
+  m.full = t.outstanding > 0.005 ? [
+    ['Outstanding principal', sumCat('principal')],
+    ['Unpaid interest (billing periods already due)', sumCat('interest')],
+    [accr.length === 1 ? accr[0].name : 'Interest accrued to statement date (current period)', sumCat('accrued')],
+    ['Unpaid renewal fees', sumCat('renewal')],
+    ['Late fees', sumCat('late')],
+    ['Penalty fees', sumCat('penalty')],
+    ['Other charges (collection fees)', sumCat('other')],
+  ].filter((l, i) => i === 0 || Math.abs(l[1]) > 0.005) : [];
+  const disc = pl.filter(l => l.cat === 'discount');
+  if (m.full.length && disc.length) m.full.push([disc.length === 1 ? disc[0].name : disc[0].name.split(' (')[0], sumCat('discount'), 'disc']);
+  const graceRen = st.loans.flatMap(x => x.dueLines.filter(l => l.graceWaive && l.balance > 0.005));
+  m.graceRen = graceRen.reduce((s, l) => s + l.balance, 0);
+  m.graceTo = graceRen.length ? Math.min(...graceRen.map(l => l.graceEnd)) : null;
+  m.discOpen = st.loans.find(x => x.discount && !x.discount.applied) || null;
+  return m;
+}
+
+/** HTML of the whole dealer copy: page 1 plus the blocks that flow onto page 2+ (paginated later). */
+function xsBuild_(st, info) {
+  const t = st.totals, h = st.head, A = st.asOf, m = xsModel_(st);
+  const ref = esc(info.ref || '');
+  const head = '<div class="xs-head"><div><div class="xs-co">' + esc(info.company || CFG.COMPANY_NAME) + '</div><div class="xs-ad">' + esc(info.address || CFG.COMPANY_ADDRESS) + '</div></div>' +
+    '<div><div class="xs-ti">Statement of Account</div><div class="xs-ref"><b>' + ref + '</b><span>as of ' + xsD_(A) + '</span></div></div></div>';
+  const cover = m.cover.length ? '<div class="xs-hr"><div class="xs-lab">' + esc(m.coverTitle) + '</div>' +
+    m.cover.map(c => '<div class="xs-li"><span>' + esc(c[0]) + '</span><span>' + mny(c[1]) + '</span></div>').join('') +
+    '<div class="xs-li tot"><span>Total</span><span>' + mny(m.cover.reduce((s, c) => s + c[1], 0)) + '</span></div></div>' : '<div class="xs-hr"></div>';
+  const hero = '<div class="xs-hero' + (m.hasDue ? '' : ' calm') + '"><div class="xs-hl"><div class="xs-lab">' + esc(m.label) + '</div>' +
+    (m.amount != null ? '<div class="xs-amt">' + xsP_(m.amount) + '</div>' : '') + '<div class="xs-when">' + esc(m.when) + '</div>' +
+    (m.pill ? '<div class="xs-pill ' + m.pill[0] + '">● ' + m.pill[1] + '</div>' : '') + '</div>' + cover + '</div>';
+  const note = '<div class="xs-note' + (m.past ? ' red' : '') + '"><i>!</i><div>' + (m.past
+    ? 'Your account has amounts past due. The late fee (PHP ' + CFG.LATE_FEE_PER_DAY + '/day) and penalty (PHP ' + CFG.PENALTY_PER_DAY + '/day) keep adding up daily, counted from the due date, until paid. '
+    : 'Pay on time to avoid charges. If unpaid after the ' + CFG.GRACE_BUSINESS_DAYS + '-business-day grace period, a late fee of PHP ' + CFG.LATE_FEE_PER_DAY + '/day (renewal fee, interest, minimum principal) and a penalty of PHP ' + CFG.PENALTY_PER_DAY + '/day (scheduled principal) apply, counted from the due date. ') +
+    'Interest also runs daily from each due date until paid, including during the grace period.</div></div>';
+  const full = m.full.length ? '<div class="xs-card"><div class="xs-ch"><div class="xs-lab">To fully pay off today</div><div class="xs-big">' + xsP_(t.payoff) + '</div></div>' +
+    m.full.map(l => '<div class="xs-row' + (l[2] ? ' ' + l[2] : '') + '"><span>' + esc(l[0]) + '</span><span>' + mny(l[1]) + '</span></div>').join('') +
+    '<div class="xs-row sum"><span>Full payment amount if settled on statement date</span><span>' + mny(t.payoff) + '</span></div>' +
+    (m.graceRen > 0.005 ? '<div class="xs-fine">Renewal fee' + (st.loans.length > 1 ? 's' : '') + ' of PHP ' + mny(m.graceRen) + ' still in grace ' + (st.loans.length > 1 ? 'are' : 'is') + ' waived if the loan is fully settled within grace (by ' + xsD_(m.graceTo) + ').</div>' : '') +
+    (m.discOpen ? '<div class="xs-fine green">The ' + esc(m.discOpen.discount.name) + ' applies only if the loan is fully settled on or before ' + xsD_(toDay_(m.discOpen.discount.settleBy)) + '.</div>' : '') +
+    (st.loans.length > 1 ? '<div class="xs-fine">Breakdown per unit on the next page.</div>' : '') + '</div>' : '';
+  const tiles = '<div class="xs-tiles">' +
+    '<div class="xs-tile"><div class="xs-lab">Outstanding principal</div><b>' + xsP_(t.outstanding) + '</b></div>' +
+    '<div class="xs-tile"><div class="xs-lab">Overdue amount</div><b class="' + (t.pastDue > 0.005 ? 'red' : '') + '">' + (t.pastDue > 0.005 ? xsP_(t.pastDue) : 'None') + '</b></div>' +
+    '<div class="xs-tile"><div class="xs-lab">Total due today</div><b>' + xsP_(t.dueNow) + '</b></div>' +
+    '<div class="xs-tile"><div class="xs-lab">Next due date</div><b>' + (m.nextDue != null ? xsDW_(m.nextDue) : '—') + '</b></div></div>';
+  const bank = Object.fromEntries(CFG.PAYMENT_DETAILS);
+  const pay = '<div class="xs-pay"><div class="xs-payh"><span class="xs-lab">How to pay</span><span style="font-size:9px;opacity:.8">' + esc(CFG.PAYMENT_TITLE.replace(/^Payment Details\s*[—-]\s*/, '')) + '</span></div><div class="xs-payg">' +
+    '<div><span class="xs-lab">Bank</span><b>' + esc(bank['Bank Name'] || '') + '</b><span class="xs-sub">' + esc(bank['Branch Name'] || '') + '</span></div>' +
+    '<div><span class="xs-lab">Account name</span><b>' + esc(bank['Account Name'] || '') + '</b></div>' +
+    '<div><span class="xs-lab">Account number</span><b class="acct">' + esc(bank['Account Number'] || '') + '</b></div></div>' +
+    '<div class="xs-payf">Write <b>' + ref + '</b> and the Drawdown ID(s) as the payment reference, then send your proof of payment to your account officer.' + (info.payInstr ? ' <b>' + esc(info.payInstr) + '</b>' : '') + '</div></div>';
+  const forBlock = '<div class="xs-for"><div><div class="xs-lab">Prepared for</div><div class="xs-dealer">' + esc(st.dealer) + '</div><div class="xs-sub">' +
+    esc([h.dealerName, h.dealerId ? 'Dealer ID ' + h.dealerId : ''].filter(Boolean).join(' · ')) + '</div></div><div class="xs-sub" style="text-align:right">' +
+    esc(st.onlyId ? 'Drawdown ' + st.onlyId : 'All open drawdowns (' + st.loans.length + ')') + '</div></div>';
+  const page1 = head + forBlock + hero + note + full + tiles + pay;
+
+  // ---- page 2+: one card per unit, then payments received
+  const blocks = st.loans.map(x => {
+    const cls = /^Overdue/.test(x.status) ? 'over' : /^Due/.test(x.status) ? 'due' : x.status === 'Closed' ? 'ok' : '';
+    const dueRows = x.dueLines.filter(l => l.balance > 0.005).map(l => '<div class="xs-sr"><span>' + esc(l.cp + ' · ' + l.name) + '</span><em class="' + (l.late ? 'red' : '') + '">' +
+      esc(l.late ? 'Past due, ' + l.dpd + ' day' + (l.dpd === 1 ? '' : 's') : l.due > A ? 'Charged' : l.graceEnd != null ? 'Due ' + fmtDate_(l.due, 'd MMM') + ' · grace to ' + fmtDate_(l.graceEnd, 'd MMM') : 'Due') + '</em><span>' + mny(l.balance) + '</span></div>').join('');
+    const fullRows = st.loans.length > 1 && x.outstanding > 0.005 ? (x.payoffLines || []).map(l => l.cat === 'waived'
+      ? '<div class="xs-sr mute"><span>' + esc(l.name) + '</span><em></em><span></span></div>'
+      : '<div class="xs-sr' + (l.cat === 'discount' ? ' disc' : '') + '"><span>' + esc(l.name) + '</span><em></em><span>' + mny(l.amount) + '</span></div>').join('') +
+      '<div class="xs-sr sum"><span>Full payment amount</span><em></em><span>' + mny(x.payoff) + '</span></div>' : '';
+    return '<div class="xs-unit"><div class="xs-uh"><div><div class="xs-un">' + esc(xsUnit_(x)) + '</div><div class="xs-sub">Ref ' + esc(x.loan.id) + '</div></div>' +
+      '<span class="xs-st ' + cls + '">' + esc(x.status === 'Closed' ? 'FULLY PAID' : x.status.toUpperCase()) + '</span></div>' +
+      '<div class="xs-kv"><div><span class="xs-lab">Released</span><b>' + xsD_(x.loan.credit) + '</b></div><div><span class="xs-lab">Matures</span><b>' + xsD_(x.maturity) + '</b></div>' +
+      '<div><span class="xs-lab">Original principal</span><b>' + mny(x.loan.principal) + '</b></div><div><span class="xs-lab">Outstanding</span><b>' + mny(x.outstanding) + '</b></div>' +
+      '<div><span class="xs-lab">Due today</span><b>' + mny(x.dueNow) + '</b></div><div><span class="xs-lab">Next due date</span><b>' + (x.next ? xsD_(x.next.due) : '—') + '</b></div>' +
+      '<div><span class="xs-lab">Next payment (est.)</span><b>' + (x.next ? mny(x.next.total) : '—') + '</b></div><div><span class="xs-lab">Full payment</span><b>' + (x.outstanding > 0.005 ? mny(x.payoff) : '—') + '</b></div></div>' +
+      (dueRows ? '<div class="xs-sl"><div class="xs-lab">Amount due</div>' + dueRows + '</div>' : '') +
+      (fullRows ? '<div class="xs-sl"><div class="xs-lab">If fully paid today</div>' + fullRows + '</div>' : '') + '</div>';
+  });
+  if (st.payments.length) {
+    const byId = Object.fromEntries(st.loans.map(x => [x.loan.id, x]));
+    blocks.push('<div class="xs-card"><div class="xs-lab" style="margin-bottom:6px">Payments received (up to ' + xsD_(A) + ')</div>' +
+      st.payments.map(p => '<div class="xs-pr"><span>' + xsD_(p.date) + '</span><span>' + esc(byId[p.id] ? xsUnit_(byId[p.id]) + ' (' + p.id + ')' : p.id) + '</span><span style="color:#64748B">' + esc(p.tagLabel || '') + '</span><span>' + mny(p.received) + '</span></div>').join('') +
+      '<div class="xs-pr sum"><span></span><span>Total received</span><span></span><span>' + mny(t.received) + '</span></div></div>');
+  }
+  blocks.push('<div class="xs-fine" style="margin-top:4px">' + (info.preparedBy ? 'Prepared by ' + esc(info.preparedBy) + ' · ' : '') + 'This is a system-generated statement. Please report any discrepancy within 7 days of receipt. For questions, contact your account officer.</div>');
+  const h2 = '<div class="xs-h2"><h2>Loan details</h2><div class="xs-sub">' + esc(st.dealer) + ' · ' + ref + ' · as of ' + xsD_(A) + '</div></div>';
+  return { page1, blocks, h2, ref: info.ref || '' };
+}
+
+/** Puts the pages into host; page 2+ is filled card by card until each page is full. */
+function xsRender_(host, st, info) {
+  const B = xsBuild_(st, info);
+  const page = (inner, cls) => { const p = document.createElement('div'); p.className = 'xs-page'; p.innerHTML = '<div class="xs-band"></div><div class="xs-in"><div class="xs-body ' + (cls || '') + '">' + inner + '</div><div class="xs-foot"><span>' + esc(B.ref) + '</span><span class="xs-pn"></span></div></div>'; host.appendChild(p); return p.querySelector('.xs-body'); };
+  host.innerHTML = '';
+  page(B.page1);
+  let body = page(B.h2), placed = 0;
+  B.blocks.forEach(html => {
+    const tmp = document.createElement('div'); tmp.innerHTML = html; const el = tmp.firstChild;
+    body.appendChild(el); placed++;
+    if (body.scrollHeight > body.clientHeight + 1 && placed > 1) { el.remove(); body = page(B.h2); body.appendChild(el); placed = 1; }
+  });
+  const pages = host.querySelectorAll('.xs-page');
+  pages.forEach((p, i) => { p.querySelector('.xs-pn').textContent = 'Page ' + (i + 1) + ' of ' + pages.length; });
+  return pages.length;
+}
+
+/** Scales the preview pages to the width available (the PDF is always captured at full size). */
+function xsFit_(wrap) {
+  if (!wrap) return;
+  const pages = wrap.querySelector('.xs-pages'); if (!pages) return;
+  const s = Math.min(1, (wrap.clientWidth - 8) / XS.PAGE_W);
+  pages.style.zoom = s < 1 ? s : '';
+}
+
+/** Dealer copy as a PDF: each page is drawn exactly as on screen (offscreen copy at full size). */
+async function xsPdf_(st, info) {
+  if (!window.html2canvas) throw new Error('The PDF renderer did not load. Reload the page and try again.');
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + XS.PAGE_W + 'px;z-index:-1';
+  document.body.appendChild(box);
+  try {
+    xsRender_(box, st, info);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+    const PW = pdf.internal.pageSize.getWidth(), PH = pdf.internal.pageSize.getHeight();
+    const pages = Array.from(box.querySelectorAll('.xs-page'));
+    for (let i = 0; i < pages.length; i++) {
+      const c = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: XS.PAGE_W, height: XS.PAGE_H });
+      if (i) pdf.addPage();
+      pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, PW, PH);
+    }
+    pdf.setProperties({ title: (info.ref || 'SOA') + ' - ' + st.dealer, author: CFG.COMPANY_NAME });
+    return pdf;
+  } finally { box.remove(); }
+}
+
 /* ══════════════ web app (Drive + SOA Repository sheet) ══════════════ */
 async function freshToken() {
   const exp = t => { const j = t && _decodeJwt(t); return j && j.exp ? j.exp * 1000 : 0; };
@@ -1422,9 +1786,9 @@ function genTabHtml() {
     '<label>As-of date<input id="sf-asof" type="date" value="' + esc(G.asOf) + '"></label>' +
     '<label>Prepared by<input id="sf-prep" type="text" value="' + esc(G.prepared) + '"></label>' +
     '<label class="wide">Additional payment note (optional, printed in bold)<input id="sf-note" type="text" value="' + esc(G.note) + '"></label></div>' +
-    '<div class="sf-act"><button class="btn" id="sf-dl" disabled>Download PDF</button><button class="btn pri" id="sf-save" disabled>Generate PDF &amp; save to Drive</button>' +
+    '<div class="sf-act"><button class="btn" id="sf-dl" disabled>Download dealer PDF</button><button class="btn" id="sf-dli" disabled>Download internal PDF</button><button class="btn pri" id="sf-save" disabled>Generate PDF &amp; save to Drive</button>' +
     '<span class="small muted" id="sf-hint">' + (SOA_API ? 'Saving gives the SOA a reference number, stores the PDF in the shared Drive folder and logs it in the Repository tab.' : 'Drive saving is not connected yet — Download PDF still works (the reference will read DRAFT).') + '</span></div></div>' +
-    '<div id="sf-waive"></div><div id="sf-prev"></div>';
+    '<div id="sf-waive"></div><div class="xs-bar"><div class="seg" id="sf-view"><button data-v="ext"' + (G.view === 'ext' ? ' class="on"' : '') + '>Dealer copy</button><button data-v="int"' + (G.view === 'int' ? ' class="on"' : '') + '>Internal copy</button></div><span class="small muted">Saving to Drive stores the dealer copy.</span></div><div id="sf-prev"></div>';
 }
 /** Waive card: one checkbox per charge the selected drawdown(s) actually owe as of the date (principal excluded). */
 function paintWaive(st) {
@@ -1451,12 +1815,18 @@ function paintWaive(st) {
 function paintPreview() {
   const host = document.getElementById('sf-prev'); if (!host) return;
   const r = currentStatement();
-  const dlb = document.getElementById('sf-dl'), sv = document.getElementById('sf-save');
-  if (!r) { paintWaive(null); host.innerHTML = '<div class="card empty">Pick a dealer to preview its Statement of Account.</div>'; dlb.disabled = sv.disabled = true; return; }
-  if (r.err) { paintWaive(null); host.innerHTML = '<div class="card empty">' + esc(r.err) + '</div>'; dlb.disabled = sv.disabled = true; return; }
+  const dlb = document.getElementById('sf-dl'), dli = document.getElementById('sf-dli'), sv = document.getElementById('sf-save');
+  if (!r) { paintWaive(null); host.innerHTML = '<div class="card empty">Pick a dealer to preview its Statement of Account.</div>'; dlb.disabled = dli.disabled = sv.disabled = true; return; }
+  if (r.err) { paintWaive(null); host.innerHTML = '<div class="card empty">' + esc(r.err) + '</div>'; dlb.disabled = dli.disabled = sv.disabled = true; return; }
   paintWaive(r.st);
-  host.innerHTML = '<div class="card soa-paper">' + docHtml_(buildDoc_(r.st, infoFor('DRAFT - not saved'))) + '</div>';
-  dlb.disabled = G.busy; sv.disabled = G.busy || !SOA_API;
+  if (G.view === 'ext') {
+    host.innerHTML = '<div class="xs-wrap"><div class="xs-pages"></div></div>';
+    const wrap = host.firstChild;
+    wrap.firstChild.style.zoom = '';
+    xsRender_(wrap.firstChild, r.st, infoFor('DRAFT - not saved'));
+    xsFit_(wrap);
+  } else host.innerHTML = '<div class="card soa-paper">' + docHtml_(buildDoc_(r.st, infoFor('DRAFT - not saved'))) + '</div>';
+  dlb.disabled = dli.disabled = G.busy; sv.disabled = G.busy || !SOA_API;
 }
 function wireGen() {
   const q = id => document.getElementById(id);
@@ -1470,11 +1840,23 @@ function wireGen() {
   q('sf-asof').addEventListener('change', e => { G.asOf = e.target.value; paintPreview(); });
   q('sf-prep').addEventListener('input', e => { G.prepared = e.target.value; soon(); });
   q('sf-note').addEventListener('input', e => { G.note = e.target.value; soon(); });
-  q('sf-dl').addEventListener('click', () => {
+  q('sf-dl').addEventListener('click', async () => {
+    const r = currentStatement(); if (!r || !r.st || G.busy) return;
+    const b = q('sf-dl'); b.disabled = true; b.textContent = 'Building PDF…';
+    try { const pdf = await xsPdf_(r.st, infoFor('DRAFT - not saved')); pdf.save(pdfName_('DRAFT', r.st) + '.pdf'); }
+    catch (e) { toast('Could not build the PDF: ' + e.message, true); }
+    finally { b.textContent = 'Download dealer PDF'; b.disabled = G.busy; }
+  });
+  q('sf-dli').addEventListener('click', () => {
     const r = currentStatement(); if (!r || !r.st) return;
-    try { const pdf = docPdf_(buildDoc_(r.st, infoFor('DRAFT - not saved')), 'DRAFT - not saved'); pdf.save(pdfName_('DRAFT', r.st) + '.pdf'); }
+    try { const pdf = docPdf_(buildDoc_(r.st, infoFor('DRAFT - not saved')), 'DRAFT - not saved'); pdf.save(pdfName_('DRAFT', r.st) + ' (Internal).pdf'); }
     catch (e) { toast('Could not build the PDF: ' + e.message, true); }
   });
+  q('sf-view').addEventListener('click', e => {
+    const v = e.target && e.target.dataset && e.target.dataset.v; if (!v || v === G.view) return;
+    G.view = v; q('sf-view').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); paintPreview();
+  });
+  if (!window.__xsResize) { window.__xsResize = true; window.addEventListener('resize', () => xsFit_(document.querySelector('.xs-wrap'))); }
   q('sf-save').addEventListener('click', saveToDrive);
   q('sf-waive').addEventListener('change', e => {
     const k = e.target && e.target.dataset && e.target.dataset.wk; if (!k || G.busy) return;
@@ -1493,7 +1875,7 @@ async function saveToDrive() {
       outstanding: t.outstanding, dueNow: t.dueNow, pastDue: t.pastDue, payoff: t.payoff, waived: t.waived || 0 });
     btn.textContent = 'Building PDF…';
     st.generated = new Date();
-    const name = pdfName_(rs.ref, st), pdf = docPdf_(buildDoc_(st, infoFor(rs.ref)), rs.ref);
+    const name = pdfName_(rs.ref, st), pdf = await xsPdf_(st, infoFor(rs.ref));
     const b64 = pdf.output('datauristring').split(',')[1];
     btn.textContent = 'Saving to Drive…';
     const sv = await soaApi('save', { ref: rs.ref, name, pdf: b64 });
